@@ -1,0 +1,57 @@
+# The release contains only the static site. There is no deployment step.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26.15.1
+      - name: Check every script
+        run: |
+          find src tests tools -name '*.mjs' | while read -r file; do
+            node --input-type=module --check < "$file" || exit 1
+          done
+          node --check sw.js
+      - name: Compare with saved JPL Horizons data and check local clocks
+        run: node tests/proof.mjs
+      - name: Verify the planner, cloud ranking, links and calendars
+        run: node tests/planning.mjs
+      - name: Check Chromium, Firefox and WebKit
+        run: |
+          npm install --no-save --no-package-lock playwright@latest
+          npx playwright install --with-deps chromium firefox webkit
+          node tests/browser.mjs
+      - name: Pack SameMoon
+        run: |
+          mkdir site
+          cp -r index.html 404.html style.css icon.svg cities.tsv src sw.js site/
+          tar -czf site.tar.gz -C site $(ls site)
+          sha256sum site.tar.gz | cut -d' ' -f1 > site.sha256
+      - name: Publish as the live release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="SameMoon static files, replaced on every push to main. Built from $GITHUB_SHA."
+          if gh release view live >/dev/null 2>&1; then
+            gh release edit live --notes "$notes"
+          else
+            gh release create live --title "Live build" --notes "$notes"
+          fi
+          gh release upload live site.tar.gz --clobber
+          gh release upload live site.sha256 --clobber

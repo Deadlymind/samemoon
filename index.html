@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="referrer" content="no-referrer">
+  <title>SameMoon</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./src/app.mjs"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="./icon.svg" alt="" width="38" height="38">SameMoon</h1>
+    <p data-text="tagline"></p>
+    <button id="help"><i data-icon="help"></i><span data-text="help"></span></button>
+  </header>
+  <main>
+    <section class="sky" aria-label="SameMoon">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <h2 id="label" aria-live="polite"></h2>
+      <div class="sides">
+        <article id="first"></article>
+        <figure id="lunar">
+          <canvas id="moon" width="440" height="440" aria-hidden="true"></canvas>
+          <figcaption id="phase"></figcaption>
+        </figure>
+        <article id="second"></article>
+      </div>
+      <div id="absence" role="status" hidden></div>
+    </section>
+    <div id="message" role="status" hidden></div>
+    <div id="advice" hidden></div>
+    <div id="actions" hidden>
+      <div class="weather">
+        <button id="weather"><i data-icon="cloud"></i><span data-text="forecast"></span></button>
+        <small><span id="weatherNote" data-text="weatherNote"></span>
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener" data-text="forecastCredit"></a></small>
+      </div>
+      <div class="share">
+        <button id="calendar"><i data-icon="calendar"></i><span data-text="add"></span></button>
+        <button id="copy"><i data-icon="link"></i><span data-text="copy"></span></button>
+      </div>
+    </div>
+    <label id="manual" hidden><span data-text="manual"></span><input id="copyField" readonly></label>
+    <p id="feedback" role="status"></p>
+    <section id="other" hidden>
+      <div class="options-heading"><h2 data-text="alternative"></h2><span data-text="zone"></span></div>
+      <div id="times"></div>
+    </section>
+  </main>
+  <footer>
+    <span><span data-text="credit"></span> <a href="https://www.geonames.org/" data-text="geo"></a> · <a href="https://creativecommons.org/licenses/by/4.0/" data-text="license"></a></span>
+    <a href="https://github.com/Deadlymind/samemoon" data-text="repo"></a>
+    <a href="https://deadlymind.com/en/loadout" data-text="loadout"></a>
+  </footer>
+  <dialog id="picker" aria-labelledby="choose">
+    <div class="head"><h2 id="choose" data-text="find"></h2><button data-dismiss data-icon="close" data-label="close"></button></div>
+    <label class="field"><i data-icon="search"></i><input type="search" inputmode="search" maxlength="80" autocomplete="off" autofocus id="query" data-label="search"></label>
+    <p id="matches" role="status"></p>
+    <div id="cities"></div>
+  </dialog>
+  <dialog id="about" aria-labelledby="how">
+    <div class="head"><h2 id="how" data-text="help"></h2><button data-dismiss data-icon="close" data-label="close" autofocus></button></div>
+    <p data-text="intro"></p><p data-text="ranking"></p><p data-text="guide"></p><p data-text="artwork"></p><p data-text="sharing"></p>
+    <h3 data-text="privacy"></h3><p data-text="privateText"></p><p data-text="weatherText"></p>
+    <p><a href="https://open-meteo.com/" data-text="forecastCredit"></a> · <a href="https://creativecommons.org/licenses/by/4.0/" data-text="license"></a></p>
+  </dialog>
+  <template id="city">
+    <h3><button class="place"><span></span><i data-icon="down"></i></button></h3>
+    <div class="details">
+      <div class="date"></div>
+      <time class="time"></time>
+      <div class="offset"></div>
+      <div class="look"><span class="bearing"><i data-icon="arrow"></i><span></span></span><span class="height"></span></div>
+      <div class="condition"></div>
+    </div>
+  </template>
+</body>
+</html>
