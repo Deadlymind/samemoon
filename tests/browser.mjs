@@ -6,7 +6,9 @@ import { once } from 'node:events';
 
 const home = 'http://127.0.0.1:4404/';
 const clouds = readFileSync(new URL('./fixtures/clouds.json',import.meta.url),'utf8');
-const server = spawn(process.execPath,['tools/serve.mjs'],{stdio:['ignore','pipe','inherit']});
+const server = spawn(process.execPath,['tools/serve.mjs'],{
+  stdio:['ignore','pipe','inherit'], env:{...process.env,SAMEMOON_TEST:'1'}
+});
 try {
   await once(server.stdout,'data');
   for (const engine of [chromium,firefox,webkit]) {
@@ -16,15 +18,31 @@ try {
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror',error=>errors.push(error.message));
-      let requests=0;
-      await ctx.route('https://**',async route=>{
-        const url=new URL(route.request().url());
-        assert.equal(url.hostname,'api.open-meteo.com');
-        requests++;
-        return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:clouds});
+      const requests=[];
+      await ctx.route(/^https?:\/\/(?!127\.0\.0\.1:4404\/)/,route=>{
+        errors.push('Unexpected network request: '+route.request().url());
+        return route.abort();
+      });
+      // Record the call before returning fixture bytes. This survives reloads
+      // and happens before the service worker can intercept a fetch.
+      await page.exposeFunction('forecastFixture',href=>{
+        requests.push(href);
+        const url=new URL(href);
+        if(url.origin!=='https://api.open-meteo.com' || url.pathname!=='/v1/forecast'){
+          errors.push('Unexpected external fetch: '+href);
+          throw Error('Unexpected external fetch');
+        }
+        return clouds;
       });
       await page.clock.setFixedTime(new Date('2026-12-29T22:12:14Z'));
       await page.addInitScript(()=>{
+        const fetchLocal=window.fetch.bind(window);
+        window.fetch=async (resource, options)=>{
+          const url=new URL(resource instanceof Request ? resource.url : resource, location.href);
+          if(url.origin===location.origin) return fetchLocal(resource, options);
+          const body=await window.forecastFixture(url.href);
+          return new Response(body,{headers:{'Content-Type':'application/json'}});
+        };
         Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>{window.copied = url;}}});
       });
       page.setDefaultTimeout(15000);
@@ -35,11 +53,16 @@ try {
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       };
       await ready();
-      assert.equal(requests,0);
+      assert.equal(requests.length,0);
       const initial = page.url();
       await page.locator('#weather').click();
-      await page.getByText('Cloud cover included',{exact:true}).waitFor({state:'attached'});
-      assert.equal(requests,1);
+      await page.waitForFunction(()=>document.querySelector('#weatherNote').textContent==='Cloud cover included');
+      assert.equal(requests.length,1);
+      assert.deepEqual(Object.fromEntries(new URL(requests[0]).searchParams),{
+        latitude:'48.86,40.71', longitude:'2.35,-74.01',
+        hourly:'cloud_cover',timeformat:'unixtime',forecast_days:'8'
+      });
+      assert.ok((await page.locator('.condition').allTextContents()).every(s=>s.endsWith(' · 0% cloud')));
       assert.notEqual(page.url(),initial);
       await page.locator('#times button').first().click();
       await page.locator('#copy').click();
@@ -52,7 +75,7 @@ try {
       await page.reload();
       await ready();
       assert.equal(await page.locator('#first time').getAttribute('datetime'),when);
-      assert.equal(requests,1);
+      assert.equal(requests.length,1);
       assert.equal(await page.locator('#first .condition').textContent().then(s=>s.includes('cloud')),true);
       await page.setViewportSize({width:360,height:800});
       const pick = async (side,name) => {
@@ -79,7 +102,7 @@ try {
       await page.reload();
       await ready();
       assert.equal(await page.locator('#first time').getAttribute('datetime'),when);
-      assert.equal(requests,1);
+      assert.equal(requests.length,1);
       assert.deepEqual(errors,[]);
       console.log(engine.name(),'passed, including offline reload');
       await ctx.close();

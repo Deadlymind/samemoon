@@ -4,6 +4,8 @@ import {readFile} from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const mime = {html:'text/html', js:'text/javascript', mjs:'text/javascript', svg:'image/svg+xml', css:'text/css', tsv:'text/tab-separated-values'};
 const server = createServer(async (req,res)=>{
+  // CI must never contact a forecast service, even if interception breaks.
+  if (process.env.SAMEMOON_TEST==='1') res.setHeader('Content-Security-Policy',"connect-src 'self'");
   try {
     const path = new URL(req.url,'http://localhost').pathname;
     const file = path === '/' ? 'index.html' : path.slice(1);
