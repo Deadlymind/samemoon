@@ -19,9 +19,13 @@ try {
       const errors = [];
       page.on('pageerror',error=>errors.push(error.message));
       const requests=[];
-      await ctx.route(/^https?:\/\/(?!127\.0\.0\.1:4404\/)/,route=>{
-        errors.push('Unexpected network request: '+route.request().url());
-        return route.abort();
+      // Observe passively. Installing network routes changes Firefox's
+      // offline reload behaviour. The test server enforces same-origin CSP.
+      ctx.on('request',request=>{
+        const url=new URL(request.url());
+        if (/^https?:$/.test(url.protocol) && url.origin!==new URL(home).origin) {
+          errors.push('Unexpected network request: '+url.href);
+        }
       });
       // Record the call before returning fixture bytes. This survives reloads
       // and happens before the service worker can intercept a fetch.
