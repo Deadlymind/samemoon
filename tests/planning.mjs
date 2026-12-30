@@ -5,6 +5,7 @@ import { plan, minute, moment } from '../src/planner.mjs';
 import { parseForecast, cached } from '../src/weather.mjs';
 import { calendar } from '../src/calendar.mjs';
 import { sites } from './sites.mjs';
+import { projected, relativeBearing, eclipses, shadow } from '../src/horizon.mjs';
 
 const all = readCities(readFileSync(new URL('../cities.tsv',import.meta.url),'utf8'));
 const city = name => findCities(all,name)[0];
@@ -67,3 +68,29 @@ assert.ok(file.split('\r\n').every(row=>Buffer.byteLength(row)<=75));
 assert.ok(file.replaceAll('\r\n ','').includes('DESCRIPTION:'+description));
 assert.match(file,/DTSTART:\d{8}T\d{6}Z\r\n/);
 console.log('Cities, links, calendars, cloud ranking and first future minute passed.');
+
+const group=[...cities,city('Berlin'),city('Madrid')];
+for(const count of [3,4]){
+  const places=group.slice(0,count);
+  const result=plan({cities:places,now});
+  assert.equal(result.choices.length,3);
+  for(const time of result.choices) {
+    assert.equal(time.views.length,count);
+    assert(time.views.every(v=>v.alt>=10));
+    assert.deepEqual(fromHash(all,makeHash(places,time.ms),now),{cities:places,pin:time.ms});
+  }
+}
+assert.equal(fromHash(all,'#2988507.5128581.2988507-29979833',now),null);
+assert.equal(plan({cities:[...cities,...impossible],now}).state,'far');
+assert.equal(relativeBearing(2,358),4);
+assert.equal(relativeBearing(89,0,90),-1);
+assert.equal(projected({az:0,alt:20},{az:0,alt:40}),-Math.PI/2);
+assert.equal(projected({az:0,alt:20},{az:0,alt:-40}),Math.PI/2);
+const events=eclipses(group,now);
+assert(events.length>0 && events.length<=3);
+for(const e of events){
+  assert(e.ms>=now && moment(e.ms,group).views.every(v=>v.alt>=10));
+  assert(e.depth>0.055 && shadow(e.ms+86400000)<0);
+  assert.equal(plan({cities:group,now,pin:e.ms}).choices[0].ms,e.ms);
+}
+console.log('Group links, four horizons, sight lines, compass wrap and estimated eclipse windows passed.');

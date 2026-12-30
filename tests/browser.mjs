@@ -100,6 +100,42 @@ try {
       assert.equal(await page.locator('#first time').getAttribute('datetime'),when);
       assert.equal(requests.length,2);
       assert.equal(await page.locator('#first .condition').textContent().then(s=>s.includes('cloud')),true);
+      for(const name of ['Berlin','Madrid']){
+        await page.locator('#addCity').click();
+        await page.locator('#query').fill(name);
+        await page.locator('#query').press('Enter');
+        await ready();
+      }
+      const groupURL=page.url();
+      assert.match(groupURL,/#2988507\.5128581\.2950159\.3117735-/);
+      await page.reload();
+      await ready();
+      assert.equal(await page.locator('article:visible time').count(),4);
+      await page.locator('#views').click();
+      const discs=await page.locator('#observations canvas').evaluateAll(els=>els.map(n=>n.toDataURL()));
+      assert.equal(new Set(discs).size,4);
+      await page.locator('#observe [data-dismiss]').click();
+      await page.locator('#now').click();
+      await page.evaluate(()=>Object.defineProperty(window,'DeviceOrientationEvent',{value:{requestPermission:async()=>'denied'},configurable:true}));
+      await page.locator('#compass').click();
+      await page.waitForFunction(()=>document.querySelector('#heading').textContent.includes('No compass'));
+      await page.locator('#observe [data-dismiss]').click();
+      await page.locator('#third .remove').click();
+      await ready();
+      assert.equal(await page.locator('article:visible').count(),3);
+      await page.locator('#undo').click();
+      await ready();
+      assert.equal(page.url(),groupURL);
+      const postcard=page.waitForEvent('download');
+      await page.locator('#picture').click();
+      const png=readFileSync(await (await postcard).path());
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,1540]);
+      await page.locator('#eclipses').click();
+      await page.locator('.dates button').first().click();
+      await ready();
+      assert.notEqual(page.url(),groupURL);
+      await page.goto(shared);
+      await ready();
       await page.setViewportSize({width:360,height:800});
       const pick = async (side,name) => {
         await page.locator('#'+side+' button').click();

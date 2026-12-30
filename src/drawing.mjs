@@ -144,7 +144,7 @@ function riverside(ctx,w,base,s,cities) {
   ctx.translate(0,base);
   ctx.scale(1,s);
   const a=w*0.09, b=w*0.91;
-  cities.forEach((city,i)=>{
+  cities.slice(0,2).forEach((city,i)=>{
     const x=i ? b:a;
     const size=w<680?0.78:1;
     if (city.id==='2988507') paris(ctx,x,0,size);
@@ -275,21 +275,25 @@ function texture(size) {
   return map;
 }
 
-export function drawMoon(canvas,{lit,waxing}) {
+export function drawMoon(canvas,{lit,waxing},orientation) {
   const ctx=canvas.getContext('2d');
   const size=canvas.width;
   const material=texture(size);
   const image=ctx.createImageData(size,size);
-  const nx = (waxing ? 1:-1)*2*Math.sqrt(lit*(1-lit)), nz=2*lit-1;
+  const intensity=2*Math.sqrt(lit*(1-lit));
+  const angle=orientation?.light ?? (waxing?0:Math.PI);
+  const nx=intensity*Math.cos(angle),ny=intensity*Math.sin(angle),nz=2*lit-1;
+  const c=Math.cos(orientation?.rotation||0),s=Math.sin(orientation?.rotation||0);
   for(let i=0;i<size*size;i++) {
     const x=(i%size+0.5)*2/size-1;
     const y=(Math.floor(i/size)+0.5)*2/size-1;
     const r=x*x+y*y;
     if (r>=1) continue;
     const z=Math.sqrt(1-r);
-    const light = nx*x+nz*z;
+    const light = nx*x+ny*y+nz*z;
     const day=light>0 ? (0.82+Math.pow(light,0.38)*0.18)*Math.min(1,light*size/2) : 0;
-    const albedo = material[i]*(0.77+0.23*Math.pow(z,0.4));
+    const tx=Math.floor((1+c*x+s*y)*size/2),ty=Math.floor((1-s*x+c*y)*size/2);
+    const albedo = material[tx+ty*size]*(0.77+0.23*Math.pow(z,0.4));
     const rim = (1-z)**4;
     for(let channel=0;channel<3;channel++) {
       const night=[40,46,107][channel]+32*rim;

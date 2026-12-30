@@ -18,7 +18,7 @@ function fold(line) {
 
 export function calendar({ms,cities,summary,description,url,now}) {
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SameMoon//Two cities//EN',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SameMoon//Shared sky//EN',
     'BEGIN:VEVENT', 'UID:'+cities.map(c=>c.id).join('-')+'-'+ms+'@samemoon.local',
     'DTSTAMP:'+utc(now).replace(/\.\d{3}/,''), 'DTSTART:'+utc(ms), 'DURATION:PT1M',
     'SUMMARY:'+escape(summary), 'DESCRIPTION:'+escape(description), 'URL:'+url,

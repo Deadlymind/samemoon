@@ -28,16 +28,20 @@ export function findCities(cities, input) {
 }
 
 export function fromHash(cities, hash, now) {
-  const match = hash.match(/^#(\d{1,9})-(\d{1,9})(?:-(\d{8}))?$/);
-  if (!match || match[1] === match[2]) return null;
-  const pair = match.slice(1,3).map(id=>cities.get(id));
+  // Preserve all two-city links. Separate group IDs with dots so an
+  // eight-digit time can never be confused with another city's ID.
+  const match = hash.match(/^#(\d{1,9}-\d{1,9}|\d{1,9}(?:\.\d{1,9}){2,3})(?:-(\d{8}))?$/);
+  if(!match) return null;
+  const ids=match[1].split(/[.-]/);
+  if(new Set(ids).size!==ids.length) return null;
+  const pair = ids.map(id=>cities.get(id));
   if (!pair.every(Boolean)) return null;
-  const pin = match[3] ? +match[3]*60000 : null;
+  const pin = match[2] ? +match[2]*60000 : null;
   if (pin !== null && (pin < Date.UTC(2025,0,1) || pin > now+20*366*86400000)) return null;
   return {cities:pair,pin};
 }
 
 export function makeHash(cities, ms) {
-  const ids = cities.map(c=>c.id).join('-');
+  const ids = cities.map(c=>c.id).join(cities.length===2?'-':'.');
   return '#' + ids + (ms ? '-' + ms / 60000 : '');
 }

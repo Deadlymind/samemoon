@@ -26,12 +26,13 @@ export function moment(ms, cities, weather) {
 }
 
 function rank(event, start) {
-  const {ms, views:[a,b], lit} = event;
-  const darker = Math.min(a.sun, b.sun);
-  const lighter = Math.max(a.sun, b.sun);
-  const altitude = Math.min(a.alt, b.alt);
-  const clouds = a.cloud == null || b.cloud == null ? 0
-    : 1.1 * Math.max(a.cloud,b.cloud) + 0.3 * Math.min(a.cloud,b.cloud);
+  const {ms, views, lit} = event;
+  const darker = Math.min(...views.map(v=>v.sun));
+  const lighter = Math.max(...views.map(v=>v.sun));
+  const altitude = Math.min(...views.map(v=>v.alt));
+  const covers = views.map(v=>v.cloud);
+  const clouds = covers.includes(null) ? 0
+    : 1.1 * Math.max(...covers) + 0.3 * Math.min(...covers);
   const dark = s => clamp((4 - s) / 16);
   return 65 * dark(lighter) + 25 * dark(darker) + (lighter <= -9 ? 22 : 0)
     + 38 * clamp((altitude - 10) / 45) + (lighter > -3 ? 48 : 22) * lit
@@ -51,9 +52,8 @@ function findNext(start, cities) {
   const end = start + 19 * 365.25 * day;
   for (let ms = start; ms < end;) {
     const bodies = sky(ms);
-    const a = place(bodies.moon, bodies.rotation, cities[0]).alt;
-    const b = place(bodies.moon, bodies.rotation, cities[1]).alt;
-    const height = Math.min(a,b);
+    let height = 90;
+    for (const city of cities) height=Math.min(height,place(bodies.moon,bodies.rotation,city).alt);
     if (height >= 10) return ms;
     ms += skip(height);
   }
@@ -83,7 +83,7 @@ function choose(candidates, pinned) {
 
 export function plan({cities, now, weather, pin}) {
   const start = Math.ceil(now/minute)*minute;
-  if (tooFar(cities)) return {state:'far', choices:[]};
+  if (cities.some((a,i)=>cities.slice(i+1).some(b=>tooFar([a,b])))) return {state:'far', choices:[]};
   const first = findNext(start, cities);
   if (!first) return {state:'none', choices:[]};
   const later = first >= now + week;
@@ -91,7 +91,7 @@ export function plan({cities, now, weather, pin}) {
   const candidates = [];
   for (let ms = first; ms < end;) {
     const time = moment(ms, cities, weather);
-    const height = Math.min(time.views[0].alt,time.views[1].alt);
+    const height = Math.min(...time.views.map(v=>v.alt));
     if (height >= 10) {
       time.score = rank(time, first);
       candidates.push(time);

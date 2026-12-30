@@ -1,6 +1,7 @@
-const name = 'samemoon-v2';
+const name = 'samemoon-v3';
 const files = ['./','./index.html','./404.html','./icon.svg','./style.css','./cities.tsv',
-  ...['app','astro','calendar','cities','drawing','en','icons','planner','time','weather','worker'].map(file=>'./src/'+file+'.mjs')
+  './app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png',
+  ...['app','astro','calendar','cities','drawing','en','horizon','icons','planner','postcard','time','weather','worker'].map(file=>'./src/'+file+'.mjs')
 ];
 self.addEventListener('install', event=>{
   event.waitUntil(caches.open(name).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()));

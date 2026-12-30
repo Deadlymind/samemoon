@@ -1,19 +1,23 @@
 # SameMoon
 
-Pick two cities and find a minute when the Moon is at least 10° above both horizons. See the local dates, times, compass directions and lunar phase. Pick either alternative, copy a link for the other person or save a calendar invitation.
+[Open SameMoon](https://samemoon.deadlymind.com/). Pick two to four cities and find a minute when the Moon is at least 10° above every horizon. Share the selected minute by link, picture or calendar file. This branch previews changes before release.
+
+**Moon in each city** rotates the lit side towards the Sun projected on the local sky. The texture follows the ecliptic pole, an approximation that omits libration. **Sky now** shows current directions in the selected cities. A phone with an absolute heading can turn the arrows as you turn. Hold it flat in the selected city. Magnetic north, compass calibration and screen orientation can affect the reading. Denying the sensor still leaves the true bearings. No compass readings leave your device.
+
+**Lunar eclipses** estimates up to three future common views in ten years. It follows the geometric cone of Earth's shadow at full moons. It selects the deepest minute with all cities at least 10° up and more than 5.5% of a lunar diameter inside the umbra. It excludes penumbral and grazing events. These are approximate viewing times, unsuitable for predicting exact contacts. The phase picture does not simulate Earth's shadow.
 
 ## Start
 
-Run `node tools/serve.mjs` and open [SameMoon on this computer](http://127.0.0.1:4404/). No build, packages or accounts are needed. The server listens on loopback. A local link requires the app at that same address on the other device. This repository does not deploy a public site.
+Run `node tools/serve.mjs` and open [SameMoon on this computer](http://127.0.0.1:4404/). No build, packages or accounts are needed. The server listens on loopback. A local link requires the app at that same address on the other device.
 
 The static site needs JavaScript modules and a current browser with time zone data. After the first visit the service worker caches the app and city list on localhost or HTTPS. Clearing site data removes that copy.
 
 ## How the plan works
 
-- The search starts at the next whole UTC minute. It checks seven days, skipping minutes where even 0.30° of lunar motion per minute would leave the Moon too low. The calculation uses city centres, an oblate Earth and airless positions. It cannot see hills, buildings, haze or a lunar eclipse.
+- The search starts at the next whole UTC minute. It checks seven days, skipping minutes where even 0.30° of lunar motion per minute would leave the Moon too low. The calculation uses city centres, an oblate Earth and airless positions. It cannot see hills, buildings or haze.
 - The score favours darkness in both cities, elevation, illumination, earlier opportunities and convenient five-minute marks. The app calls a sky dark when the Sun is at least 9° below the horizon. It prefers alternatives at least 16 hours apart and relaxes this for short windows. Fewer than three usable minutes means fewer choices.
 - If the week is empty the app gives both local dates of the first overlap, then ranks the week beginning there. The look-ahead stops at 19 years. Cities more than 160° apart cannot share a view 10° high. Far-future times depend on time zone rules and are less reliable.
-- Times use the browser’s IANA time zone data, including the UTC offset at the chosen moment. The calendar event lasts one minute and uses UTC. The phase illustration has lunar north at the top. Local rotation and surface features are approximate. The skyline is decorative.
+- Times use the browser’s IANA time zone data, including the UTC offset at the chosen moment. The calendar event lasts one minute and uses UTC. The central drawing shows a conventional Moon phase. The skyline is decorative.
 - The Paris and New York example uses a real calculation on the current date. The lunar drawing, buildings, stars and reflections are drawn in the browser.
 
 ## Privacy and data
@@ -42,4 +46,4 @@ Every push to main runs the checks and a Playwright exercise in Chromium, Firefo
 
 ## Not tested
 
-Real sky visibility at the chosen moment, live forecasts, physical phones, calendar imports in native apps, public hosting and long-term cache retention have not been tested. The numerical comparison covers the stated sites and dates only.
+Real sky visibility at the chosen moment, compass readings on physical phones, live forecasts, external eclipse tables, calendar imports in native apps and long-term cache retention remain unverified. The numerical comparison covers the stated sites and dates only.

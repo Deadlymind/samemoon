@@ -5,9 +5,19 @@ import { calendar } from './calendar.mjs';
 import { local } from './time.mjs';
 import { icon } from './icons.mjs';
 import { drawMoon, drawSky } from './drawing.mjs';
+import { localDisc, eclipses, relativeBearing } from './horizon.mjs';
+import { moment } from './planner.mjs';
+import { postcard } from './postcard.mjs';
 
 const $ = selector => document.querySelector(selector);
 const sides = [$('#first'), $('#second')];
+for (const id of ['third','fourth']) {
+  const side=document.createElement('article');
+  side.id=id;
+  side.hidden=true;
+  $('.sides').append(side);
+  sides.push(side);
+}
 const picker = $('#picker'), query = $('#query'), list = $('#cities');
 const region = new Intl.DisplayNames(['en'], {type:'region'});
 const country = c => [c.region, region.of(c.country)].filter(Boolean).join(', ');
@@ -27,7 +37,8 @@ const phaseName = ({lit,waxing}) => w.phases[
 let all, cities, plan, choice, changing, weather, controller, worker, copyTimer;
 let invalidLink = false, shared = false, expiry;
 let loadingCities = true;
-const selected = () => plan.choices[choice];
+let removed;
+const selected = () => plan?.choices[choice];
 
 translate();
 document.title = w.title;
@@ -36,17 +47,34 @@ for (const [i, side] of sides.entries()) {
   side.append($('#city').content.cloneNode(true));
   const button = side.querySelector('button');
   button.disabled = true;
-  button.onclick = () => {
-    changing = i;
-    query.value = '';
-    matches();
-    picker.showModal();
-    query.focus();
+  button.onclick = () => pick(i);
+  side.querySelector('.remove').onclick = () => {
+    removed={cities:[...cities],ms:selected()?.ms};
+    cities.splice(i,1);
+    start(null,cached(cities),true);
+    $('#undo').focus();
   };
 }
+function pick(i) {
+  changing=i;
+  text($('#choose'),i===cities.length?w.readyAdd:w.find);
+  query.value='';
+  matches();
+  picker.showModal();
+  query.focus();
+}
+$('#addCity').onclick=()=>pick(cities.length);
+$('#undo').onclick=()=>{
+  if(!removed) return;
+  const {cities:previous,ms}=removed;
+  cities=previous;
+  removed=null;
+  start(ms,cached(cities),true);
+};
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
 $('#help').onclick = () => $('#about').showModal();
 $('#help').hidden = false;
+$('#privacy').onclick=()=>{ $('#about').showModal(); $('#about h3').scrollIntoView({block:'center'}); };
 for (const b of document.querySelectorAll('[data-dismiss]')) b.onclick = () => b.closest('dialog').close();
 
 function matches() {
@@ -61,7 +89,7 @@ function matches() {
     const detail = document.createElement('small');
     text(detail, country(city));
     option.append(place, detail);
-    if (cities[changing].id === city.id) option.setAttribute('aria-current','true');
+    if (cities[changing]?.id === city.id) option.setAttribute('aria-current','true');
     list.append(option);
   }
   list.scrollTop = 0;
@@ -85,10 +113,13 @@ list.onclick = event => {
   const city = all.get(button.dataset.city);
   try { cityDate(Date.now(),city); }
   catch { text($('#matches'),w.unavailable); return; }
+  const previous=cities.findIndex(c=>c.id===city.id);
+  if (previous>=0 && changing===cities.length) { text($('#matches'),w.duplicate); return; }
   picker.close();
-  if (cities[changing].id === city.id) return;
-  if (cities[1-changing].id === city.id) cities.reverse();
-  else cities[changing] = city;
+  if (previous===changing) return;
+  if (previous>=0) cities[previous]=cities[changing];
+  cities[changing]=city;
+  removed=null;
   invalidLink = false;
   start(null, cached(cities), true);
 };
@@ -96,9 +127,21 @@ list.onclick = event => {
 function showCities() {
   $('.sides').hidden = false;
   $('.dawn').setAttribute('hidden','');
+  $('#manage').hidden=false;
+  $('#addCity').hidden=cities.length===4;
+  $('#undo').hidden=!removed;
+  $('#addCity').disabled=loadingCities;
+  $('#views').hidden=true;
+  $('.sides').dataset.count=cities.length;
+  $('#times').classList.toggle('group',cities.length>2);
   for (const [i,side] of sides.entries()) {
     const button = side.querySelector('.place');
     const city = cities[i];
+    side.hidden=!city;
+    if(!city) continue;
+    const remove=side.querySelector('.remove');
+    remove.hidden=i<2;
+    text(remove,w.remove(city.name));
     text(button.querySelector('span'),city.name);
     button.setAttribute('aria-label',w.choose(city.name,country(city)));
     button.title = city.name + ', ' + country(city);
@@ -109,6 +152,7 @@ function showCities() {
 }
 
 function start(pin,forecast = cached(cities), remember = false) {
+  if($('#observe').open) $('#observe').close();
   clearTimeout(expiry);
   controller?.abort();
   controller = null;
@@ -225,7 +269,8 @@ function render() {
   $('#label').innerHTML = icon('spark');
   $('#label').append(label);
   $('#lunar').hidden = $('#actions').hidden = false;
-  sides.forEach((side,i)=>details(side,time,i));
+  $('#views').hidden=false;
+  cities.forEach((_,i)=>details(sides[i],time,i));
   drawMoon($('#moon'),time);
   text($('#phase'),w.phase(phaseName(time),Math.round(time.lit*100)));
   notice(time);
@@ -318,7 +363,151 @@ $('#calendar').onclick = () => {
   setTimeout(()=>URL.revokeObjectURL(download.href),30000);
 };
 
+const observe=$('#observe');
+const observations=$('#observations');
+let liveTimer,compassTimer,liveTime,mode,heading,epoch=0;
+function pointArrows() {
+  const screen=window.screen.orientation?.angle ?? window.orientation ?? 0;
+  observations.querySelectorAll('.pointer').forEach((el,i)=>{
+    const angle=relativeBearing(liveTime.views[i].az,heading??0,heading==null?0:screen);
+    el.style.transform='rotate('+angle+'deg)';
+  });
+}
+function localViews() {
+  if(document.hidden || !observe.open) return;
+  const time=mode==='now'?moment(Date.now(),cities):selected();
+  if(!time) return;
+  liveTime=time;
+  observations.replaceChildren();
+  for(const [i,city] of cities.entries()){
+    const card=document.createElement('section');
+    const title=document.createElement('h3');
+    text(title,city.name);
+    const disc=document.createElement('canvas');
+    disc.width=disc.height=220;
+    drawMoon(disc,time,localDisc(time.ms,city));
+    const caption=document.createElement('p');
+    const v=time.views[i];
+    const {date,clock,offset}=cityDate(time.ms,city);
+    text(caption,w.look(date,clock+' '+offset,direction(v),v.alt<0?w.below:altitude(v)));
+    card.append(title,disc,caption);
+    if(mode==='now' && v.alt>0){
+      const pointer=document.createElement('i');
+      pointer.className='pointer';
+      pointer.dataset.index=i;
+      pointer.innerHTML=icon('arrow');
+      card.append(pointer);
+    } else {
+      const empty=document.createElement('i');
+      empty.className='pointer';
+      empty.hidden=true;
+      card.append(empty);
+    }
+    observations.append(card);
+  }
+  pointArrows();
+}
+function compassReading(e) {
+  if(!observe.open || mode!=='now' || document.hidden) return;
+  const value=Number.isFinite(e.webkitCompassHeading)?e.webkitCompassHeading:
+    e.absolute && Number.isFinite(e.alpha)?360-e.alpha:null;
+  if(value===null)return;
+  clearTimeout(compassTimer);
+  heading=value;
+  if($('#heading').textContent!==w.compassOn)text($('#heading'),w.compassOn);
+  pointArrows();
+}
+function stopCompass() {
+  clearTimeout(compassTimer);
+  window.removeEventListener('deviceorientationabsolute',compassReading);
+  window.removeEventListener('deviceorientation',compassReading);
+  heading=null;
+}
+$('#compass').onclick=async()=>{
+  const handle=++epoch;
+  const fail=()=>{
+    if(handle!==epoch)return;
+    stopCompass();
+    text($('#heading'),w.compassOff);
+    $('#compass').disabled=false;
+    pointArrows();
+  };
+  try {
+    const device=window.DeviceOrientationEvent;
+    if(!device) return fail();
+    $('#compass').disabled=true;
+    text($('#heading'),w.compassWait);
+    if(device.requestPermission && await device.requestPermission()!=='granted') return fail();
+    if(handle!==epoch)return;
+    window.addEventListener('deviceorientationabsolute',compassReading);
+    window.addEventListener('deviceorientation',compassReading);
+    compassTimer=setTimeout(fail,5000);
+  } catch {fail();}
+};
+function showObservation(kind,copy){
+  if(observe.open)return;
+  mode=kind;
+  text($('#observing'),w[kind]);
+  text($('#explanation'),copy);
+  text($('#heading'),'');
+  $('#compass').hidden=kind!=='now';
+  $('#compass').disabled=false;
+  observations.replaceChildren();
+  observations.classList.toggle('dates',kind==='eclipses');
+  observe.showModal();
+  observe.scrollTop=0;
+  if(kind!=='eclipses') localViews();
+  if(kind==='now') liveTimer=setInterval(localViews,30000);
+}
+observe.onclose=()=>{
+  epoch++;
+  clearInterval(liveTimer);
+  stopCompass();
+  mode=null;
+};
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && mode==='now') localViews(); });
+$('#views').onclick=()=>showObservation('views',w.moonIntro);
+$('#now').onclick=()=>showObservation('now',w.nowIntro);
+$('#eclipses').onclick=()=>{
+  showObservation('eclipses',w.eclipseIntro);
+  const events=eclipses(cities,Date.now());
+  if(!events.length)text($('#heading'),w.noEclipse);
+  for(const {ms} of events){
+    const option=btn();
+    for(const city of cities){
+      const {date,year,clock,offset}=cityDate(ms,city);
+      const row=document.createElement('span');
+      text(row,[city.name,date,year,clock,offset].join(' '));
+      option.append(row);
+    }
+    const action=document.createElement('strong');
+    text(action,w.eclipsePick);
+    option.append(action);
+    option.onclick=()=>{
+      observe.close();
+      start(ms,cached(cities),true);
+    };
+    observations.append(option);
+  }
+};
+$('#picture').onclick=()=>{
+  const time=selected();
+  if(!time)return;
+  if(checkExpiry()){ text($('#feedback'),w.previous); return; }
+  postcard(cities,time).toBlob(blob=>{
+    if(!blob){ text($('#feedback'),w.exportFail);return; }
+    const link=document.createElement('a');
+    link.download='SameMoon-'+new Date(time.ms).toISOString().slice(0,10)+'.png';
+    link.href=URL.createObjectURL(blob);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  },'image/png');
+};
+
 function openLink() {
+  removed=null;
   const requested = fromHash(all, location.hash, Date.now());
   invalidLink = Boolean(location.hash && !requested);
   cities = requested?.cities ?? ['2988507','5128581'].map(id=>all.get(id));
@@ -345,7 +534,10 @@ try {
   all = readCities(await data.text());
   loadingCities = false;
   if (!initial || fromHash(all,location.hash,Date.now())?.cities.some((c,i)=>c.id!==cities[i].id)) openLink();
-  else for(const side of sides) side.querySelector('.place').disabled=false;
+  else {
+    for(const side of sides) side.querySelector('.place').disabled=false;
+    $('#addCity').disabled=false;
+  }
   window.addEventListener('hashchange',openLink);
   new ResizeObserver(()=>drawSky($('#sky'),cities)).observe($('.sky'));
 } catch { failed(); }
