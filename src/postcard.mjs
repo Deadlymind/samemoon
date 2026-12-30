@@ -1,7 +1,7 @@
 import {drawMoon,drawSky} from './drawing.mjs';
 import {localDisc} from './horizon.mjs';
 import {local} from './time.mjs';
-import {words as w} from './en.mjs';
+import {words as w,t} from './words.mjs';
 
 export function postcard(cities,time) {
   const canvas=document.createElement('canvas');
@@ -30,7 +30,7 @@ export function postcard(cities,time) {
     ctx.fillText(clock,x,y+418);
     ctx.fillStyle='#fff1d4';
     ctx.font='34px system-ui';
-    ctx.fillText(date+' '+year,x,y+478,510);
+    ctx.fillText(t('dateWithYear',{date,year}),x,y+478,510);
     ctx.font='29px system-ui';
     ctx.fillText(offset,x,y+524,500);
   }

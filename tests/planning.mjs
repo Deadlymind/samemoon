@@ -6,8 +6,19 @@ import { parseForecast, cached } from '../src/weather.mjs';
 import { calendar } from '../src/calendar.mjs';
 import { sites } from './sites.mjs';
 import { projected, relativeBearing, eclipses, shadow } from '../src/horizon.mjs';
+import { english } from '../src/en.mjs';
+import { t } from '../src/words.mjs';
 
 const all = readCities(readFileSync(new URL('../cities.tsv',import.meta.url),'utf8'));
+for(const page of ['index.html','404.html']){
+  const html=readFileSync(new URL('../'+page,import.meta.url),'utf8');
+  for(const [,key,text] of html.matchAll(/data-text="(\w+)"[^>]*>([^<]*)</g)){
+    assert(Object.hasOwn(english,key));
+    if(text)assert.equal(text,english[key]);
+  }
+}
+assert.throws(()=>t('event',{}));
+assert.equal(t('high',{angle:24}),'24° high');
 const city = name => findCities(all,name)[0];
 const now = Date.UTC(2026,11,29,22,12,14);
 const cities = [city('Paris'), city('New York')];

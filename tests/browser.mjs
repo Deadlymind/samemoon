@@ -140,7 +140,7 @@ try {
       await ready();
       await page.setViewportSize({width:360,height:800});
       const pick = async (side,name) => {
-        await page.locator('#'+side+' button').click();
+        await page.locator('#'+side+' .place').click();
         await page.locator('#query').fill('zzzzzzzzzzzzz');
         assert.equal(await page.locator('#cities button').count(),0);
         await page.locator('#query').fill(name);
@@ -177,6 +177,23 @@ try {
       assert.ok(await plain.locator('.dawn').isVisible());
       assert.match(await plain.locator('header').innerText(),/Moon together/);
       await plain.close();
+      const pseudo=await browser.newPage({viewport:{width:320,height:568}});
+      await pseudo.goto(home+'?pseudo=1');
+      await pseudo.locator('#actions').waitFor();
+      for (const control of ['#help','#views','#now','#eclipses','#first .place']) {
+        await pseudo.locator(control).click();
+        await pseudo.locator('dialog[open]').waitFor();
+        const unmarked=await pseudo.evaluate(()=>[...document.querySelectorAll('[data-text],[data-label],[data-alt],[data-content]')].filter(el=>{
+          const string=el.dataset.label?el.getAttribute('aria-label'):el.dataset.alt?el.alt:el.dataset.content?el.content:el.textContent;
+          return !(string.startsWith('⟦') && string.endsWith('⟧'));
+        }).map(n=>n.outerHTML.slice(0,100)));
+        assert.deepEqual(unmarked,[]);
+        await pseudo.locator('dialog[open] [data-dismiss]').click();
+      }
+      await pseudo.goto(home+'missing?pseudo=1');
+      await pseudo.waitForFunction(()=>document.title.startsWith('⟦'));
+      assert.match(await pseudo.locator('h1').textContent(),/^⟦.+⟧$/);
+      await pseudo.close();
       console.log(engine.name(),'passed, including offline reload');
       await ctx.close();
     } finally { await browser.close(); }

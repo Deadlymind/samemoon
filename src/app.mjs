@@ -1,4 +1,4 @@
-import { words as w, translate } from './en.mjs';
+import { words as w, t, locale, translate } from './words.mjs';
 import { readCities, findCities, makeHash, fromHash } from './cities.mjs';
 import { getWeather, cached } from './weather.mjs';
 import { calendar } from './calendar.mjs';
@@ -19,16 +19,18 @@ for (const id of ['third','fourth']) {
   sides.push(side);
 }
 const picker = $('#picker'), query = $('#query'), list = $('#cities');
-const region = new Intl.DisplayNames(['en'], {type:'region'});
-const country = c => [c.region, region.of(c.country)].filter(Boolean).join(', ');
+const region = new Intl.DisplayNames([locale], {type:'region'});
+const country = c => c.region?t('placeRegion',{name:c.region,region:region.of(c.country)}):region.of(c.country);
 const cityDate = (time, city) => local(time, city.zone);
 const btn = () => document.createElement('button');
 const text = (node, value) => { node.textContent = value };
 const show = (node,value) => { text(node,value); node.hidden = !value };
-const direction = v => w.directions[Math.round(v.az/22.5)%16]+' '+Math.round(v.az)%360+'°';
+const direction = v => t('bearing',{direction:w.directions[Math.round(v.az/22.5)%16],angle:Math.round(v.az)%360});
 const altitude = v => w.high(Math.round(v.alt));
-const condition = v => w.sky[v.sun <= -9 ? 0 : v.sun < 0 ? 1 : 2]
-  + (v.cloud == null ? '' : ' · '+w.cloud(Math.round(v.cloud)));
+const condition = v => {
+  const sky=w.sky[v.sun <= -9 ? 0 : v.sun < 0 ? 1 : 2];
+  return v.cloud==null?sky:t('conditions',{sky,cloud:w.cloud(Math.round(v.cloud))});
+};
 const phaseName = ({lit,waxing}) => w.phases[
   lit < 0.01 ? 0 : lit > 0.99 ? 4 : (waxing ? 1 : 7)
   + (waxing ? 1 : -1)*(lit < 0.47 ? 0 : lit < 0.53 ? 1 : 2)
@@ -144,7 +146,7 @@ function showCities() {
     text(remove,w.remove(city.name));
     text(button.querySelector('span'),city.name);
     button.setAttribute('aria-label',w.choose(city.name,country(city)));
-    button.title = city.name + ', ' + country(city);
+    button.title = t('placeRegion',{name:city.name,region:country(city)});
     button.disabled = loadingCities;
     side.querySelector('.details').hidden = true;
   }
@@ -187,7 +189,7 @@ function details(side,time,i) {
   const {clock,date,offset,year} = cityDate(time.ms,cities[i]);
   const detail = side.querySelector('.details');
   detail.hidden = false;
-  text(detail.querySelector('.date'),date + ' ' + year);
+  text(detail.querySelector('.date'),t('dateWithYear',{date,year}));
   text(detail.querySelector('.time'),clock);
   detail.querySelector('time').dateTime = new Date(time.ms).toISOString();
   text(detail.querySelector('.offset'), offset);
@@ -241,7 +243,7 @@ function notice(time) {
   if (plan.state === 'later') {
     const dates = cities.map(c => {
       const d = cityDate(plan.first,c);
-      return c.name+' ('+d.date+' '+d.year+')';
+      return t('datedCity',{name:c.name,date:t('dateWithYear',d)});
     });
     notes.push(w.later,w.first(...dates));
   }
@@ -350,7 +352,7 @@ $('#calendar').onclick = () => {
   const summary = w.event(...cities.map(c=>c.name));
   const description = cities.map((c,i)=>{
     const {date,clock,offset} = cityDate(ms,c);
-    return c.name+' · '+w.look(date,clock+' '+offset,direction(views[i]),altitude(views[i]));
+    return t('cityLine',{name:c.name,view:w.look(date,t('localTime',{clock,offset}),direction(views[i]),altitude(views[i]))});
   }).join('\n');
   const event = calendar({ms,cities,summary,description,url:location.href,now:Date.now()});
   const blob = new Blob([event],{type:'text/calendar;charset=utf-8'});
@@ -389,7 +391,7 @@ function localViews() {
     const caption=document.createElement('p');
     const v=time.views[i];
     const {date,clock,offset}=cityDate(time.ms,city);
-    text(caption,w.look(date,clock+' '+offset,direction(v),v.alt<0?w.below:altitude(v)));
+    text(caption,w.look(date,t('localTime',{clock,offset}),direction(v),v.alt<0?w.below:altitude(v)));
     card.append(title,disc,caption);
     if(mode==='now' && v.alt>0){
       const pointer=document.createElement('i');
@@ -477,7 +479,7 @@ $('#eclipses').onclick=()=>{
     for(const city of cities){
       const {date,year,clock,offset}=cityDate(ms,city);
       const row=document.createElement('span');
-      text(row,[city.name,date,year,clock,offset].join(' '));
+      text(row,t('calendarLine',{city:city.name,date:t('dateWithYear',{date,year}),time:t('localTime',{clock,offset})}));
       option.append(row);
     }
     const action=document.createElement('strong');
