@@ -1,5 +1,37 @@
 const key = 'samemoon-clouds-v1';
 const ttl = 6 * 3600000;
+let expiry;
+
+export function remaining(data) {
+  const age=Date.now()-data?.at;
+  return Number.isFinite(data?.at) && age>=0 && age<ttl ? ttl-age : 0;
+}
+
+// Read again at expiry. Another tab may have replaced the record since
+// this timer was set. When a suspended page wakes, clean up immediately.
+function stored() {
+  clearTimeout(expiry);
+  try {
+    const raw=localStorage.getItem(key);
+    if(raw===null)return null;
+    let data;
+    try { data=JSON.parse(raw); } catch { /* Discard invalid replies. */ }
+    const left=remaining(data);
+    if(!left){
+      if(localStorage.getItem(key)===raw)localStorage.removeItem(key);
+      return null;
+    }
+    if(typeof window!=='undefined')expiry=setTimeout(stored,left);
+    return data;
+  } catch { return null; }
+}
+
+if(typeof window!=='undefined'){
+  stored();
+  window.addEventListener('pageshow',stored);
+  window.addEventListener('storage',event=>{ if(event.key===key) stored(); });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden)stored(); });
+}
 
 export function cloudAt(weather, id, ms) {
   if (!weather) return null;
@@ -9,9 +41,9 @@ export function cloudAt(weather, id, ms) {
 
 export function cached(cities) {
   try {
-    const data = JSON.parse(localStorage.getItem(key));
+    const data = stored();
     const now=Date.now();
-    if (!data || !(now >= data.at && now - data.at < ttl)) return null;
+    if (!data) return null;
     if (cities.every(city => complete(data,city.id,now))) return data;
   } catch { /* Storage may be unavailable. */ }
   return null;
@@ -56,5 +88,6 @@ export async function getWeather(cities, signal) {
   const data = parseForecast(await response.json(), cities, Date.now());
   if (!cities.every(c => cloudAt(data, c.id, data.at) != null)) throw Error('dates');
   try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* In memory only. */ }
+  stored();
   return data;
 }

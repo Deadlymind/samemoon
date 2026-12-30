@@ -1,6 +1,6 @@
 import { words as w, t, locale, translate } from './words.mjs';
 import { readCities, findCities, makeHash, fromHash } from './cities.mjs';
-import { getWeather, cached } from './weather.mjs';
+import { getWeather, cached, remaining } from './weather.mjs';
 import { calendar } from './calendar.mjs';
 import { local } from './time.mjs';
 import { icon } from './icons.mjs';
@@ -37,7 +37,7 @@ const phaseName = ({lit,waxing}) => w.phases[
   + (waxing ? 1 : -1)*(lit < 0.47 ? 0 : lit < 0.53 ? 1 : 2)
 ];
 
-let all, cities, plan, choice, changing, weather, controller, worker, copyTimer;
+let all, cities, plan, choice, changing, weather, controller, worker, copyTimer, weatherTimer;
 let invalidLink = false, shared = false, picked = false, expiry;
 let loadingCities = true;
 let removed;
@@ -172,6 +172,8 @@ function start(pin,forecast = cached(cities), remember = false) {
   controller = null;
   worker?.terminate();
   weather = forecast;
+  clearTimeout(weatherTimer);
+  if(weather)weatherTimer=setTimeout(expireForecast,remaining(weather));
   shared = Boolean(pin);
   picked = false;
   choice = 0;
@@ -303,6 +305,23 @@ function render() {
   $('.weather').classList.toggle('unavailable',button.disabled);
   otherTimes();
 }
+
+function expireForecast(){
+  clearTimeout(weatherTimer);
+  if(!weather)return;
+  const left=remaining(weather);
+  if(left){
+    weatherTimer=setTimeout(expireForecast,left);
+    return;
+  }
+  weather=null;
+  if(!plan)return;
+  for(const time of plan.choices)for(const view of time.views)view.cloud=null;
+  render();
+  if(controller)$('#weather').disabled=true;
+}
+addEventListener('pageshow',expireForecast);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden)expireForecast(); });
 
 // A suspended tab can wake after the event. Keep its exact minute and label it.
 function checkExpiry() {

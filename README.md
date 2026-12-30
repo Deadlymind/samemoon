@@ -18,6 +18,8 @@ The static site needs JavaScript modules and a current browser with time zone da
 
 ## How the plan works
 
+The browser stores the latest cloud reply locally for reuse for up to six hours. SameMoon removes expired replies while open. If the page is suspended or closed at expiry, it removes the old reply when it wakes or next opens. You can clear site data in the browser at any time.
+
 - The search starts at the next whole UTC minute. It checks seven days, skipping minutes where even 0.30° of lunar motion per minute would leave the Moon too low. The calculation uses city centres, an oblate Earth and airless positions. It cannot see hills, buildings or haze.
 - The score favours darkness in both cities, elevation, illumination, earlier opportunities and convenient five-minute marks. The app calls a sky dark when the Sun is at least 9° below the horizon. It prefers alternatives at least 16 hours apart and relaxes this for short windows. Fewer than three usable minutes means fewer choices.
 - If the week is empty the app gives both local dates of the first overlap, then ranks the week beginning there. The look-ahead stops at 19 years. Cities more than 160° apart cannot share a view 10° high. Far-future times depend on time zone rules and are less reliable.

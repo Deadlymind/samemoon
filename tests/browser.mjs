@@ -17,6 +17,7 @@ try {
     try {
       const ctx = await browser.newContext({viewport:{width:390,height:844}});
       const page = await ctx.newPage();
+      page.setDefaultTimeout(20000);
       const errors = [];
       page.on('pageerror',error=>errors.push(error.message));
       const requests=[];
@@ -196,8 +197,10 @@ try {
       assert.equal(await page.locator('#first time').getAttribute('datetime'),when);
       assert.equal(requests.length,2);
       assert.deepEqual(errors,[]);
+      assert.ok(await page.evaluate(()=>localStorage.getItem('samemoon-clouds-v1')));
       await page.clock.setFixedTime(new Date('2027-01-10T11:41:14Z'));
       await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+      assert.equal(await page.evaluate(()=>localStorage.getItem('samemoon-clouds-v1')),null);
       assert.match(await page.locator('#message').textContent(),/has passed/);
       await page.locator('#copy').click();
       assert.equal(await page.evaluate(()=>window.copied),undefined);

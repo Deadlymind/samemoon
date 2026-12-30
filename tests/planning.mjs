@@ -73,9 +73,16 @@ for(const {hourly} of extended)for(let h=0;h<24;h++){
 }
 const fresh = parseForecast(extended,cities,almostMidnight+minute);
 globalThis.localStorage.getItem=()=>JSON.stringify(fresh);
+let dropped=[];
+globalThis.localStorage.removeItem=key=>dropped.push(key);
 assert.ok(cached(cities));
+assert.deepEqual(dropped,[]);
 Date.now=()=>almostMidnight+minute+6*3600000;
 assert.equal(cached(cities),null);
+assert.deepEqual(dropped,['samemoon-clouds-v1'],'remove the expired cloud record');
+globalThis.localStorage.getItem=()=>JSON.stringify({...fresh,at:Date.now()+2000});
+assert.equal(cached(cities),null);
+assert.equal(dropped.length,2,'a clock rollback must not retain the record');
 delete globalThis.localStorage;
 Date.now = previousNow;
 
