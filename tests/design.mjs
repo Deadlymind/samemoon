@@ -5,7 +5,8 @@ import {readFileSync} from 'node:fs';
 const home='https://samemoon.deadlymind.com/';
 const other='https://another-app.deadlymind.com/';
 for(const engine of [chromium,firefox,webkit]){
-  const browser=await engine.launch();
+  // The short-lived Caddy container issues a local certificate on the runner.
+  const browser=await engine.launch(engine===chromium?{args:['--host-resolver-rules=MAP *.deadlymind.com 127.0.0.1:443','--ignore-certificate-errors']}:{});
   try {
     for(const [width,height] of [[390,844],[1440,900]]) {
       const ctx=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width,height},hasTouch:width===390});
@@ -13,6 +14,12 @@ for(const engine of [chromium,firefox,webkit]){
         const page=await ctx.newPage();
         const errors=[];
         page.on('pageerror',e=>errors.push(e.message));
+        page.on('requestfailed',r=>console.log(engine.name(),r.url(),r.failure()?.errorText));
+        page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,250));});
+        await page.addInitScript(()=>{
+          const original=navigator.serviceWorker.register.bind(navigator.serviceWorker);
+          navigator.serviceWorker.register=(...args)=>original(...args).catch(error=>{console.error(String(error));throw error;});
+        });
         page.on('request',r=>{if(r.url().startsWith('https:')&&![home,other].some(s=>r.url().startsWith(s)))errors.push(r.url());});
         await page.clock.setFixedTime(new Date('2026-12-29T22:12:14Z'));
         page.setDefaultTimeout(18000);
@@ -66,6 +73,12 @@ for(const engine of [chromium,firefox,webkit]){
         assert.equal(await page.locator('html').getAttribute('data-look'),'new');
         assert.deepEqual(errors,[]);
         console.log(engine.name(),width,'classic, dial, theme, calendar, cookie, offline, switch, 404 passed');
+      } catch (error) {
+        console.log(engine.name(),width,await ctx.pages()[0]?.evaluate(async()=>({
+          url:location.href,body:document.body.innerText.slice(0,260),cookie:document.cookie,
+          sw:(await navigator.serviceWorker.getRegistrations()).map(r=>r.active?.state||r.installing?.state),keys:await caches.keys()
+        })).catch(()=>null));
+        throw error;
       } finally {await ctx.close();}
     }
   } finally {await browser.close();}

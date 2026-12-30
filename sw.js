@@ -68,7 +68,7 @@ async function navigate(request,url,cache) {
     const modern=requested?requested.startsWith('new'):last&&await last.text()==='new';
     const found=['/','/index.html'].includes(url.pathname);
     const key=(found?'/':'/404.html')+(modern?'?look=new':'');
-    const response=await cache.match(key);
+    const response=await cache.match(key,{ignoreVary:true});
     return found?response:new Response(response.body,{status:404,headers:response.headers});
   }
 }
@@ -79,7 +79,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
     if(request.mode==='navigate')return navigate(request,url,cache);
-    const hit=await cache.match(url.pathname);
+    const hit=await cache.match(url.pathname,{ignoreVary:true});
     return hit||fetch(request);
   })());
 });
