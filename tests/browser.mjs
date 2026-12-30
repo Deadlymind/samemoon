@@ -81,7 +81,9 @@ try {
         latitude:'48.86,40.71', longitude:'2.35,-74.01',
         hourly:'cloud_cover',timeformat:'unixtime',forecast_days:'8'
       });
-      assert.ok((await page.locator('.condition').allTextContents()).every(s=>s.endsWith(' · 0% cloud')));
+      const conditions=await page.locator('.condition:visible').allTextContents();
+      assert.equal(conditions.length,2);
+      assert.ok(conditions.every(s=>s.endsWith(' · 0% cloud')));
       assert.notEqual(page.url(),initial);
       await page.locator('#times button').first().click();
       await page.locator('#copy').click();
