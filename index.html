@@ -13,14 +13,30 @@
 <body>
   <header>
     <h1><img src="./icon.svg" alt="" width="38" height="38">SameMoon</h1>
-    <p data-text="tagline"></p>
-    <button id="help"><i data-icon="help"></i><span data-text="help"></span></button>
+    <p data-text="tagline">Find a time to see the Moon together.</p>
+    <button id="help" hidden><i data-icon="help"></i><span data-text="help">How it works</span></button>
   </header>
   <main>
     <section class="sky" aria-label="SameMoon">
+      <svg class="dawn" aria-hidden="true" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="night" x2="0" y2="1"><stop stop-color="#0e1439"/><stop offset=".72" stop-color="#484696"/><stop offset="1" stop-color="#ffbb9a"/></linearGradient>
+          <radialGradient id="glaze" cx=".3" cy=".3" r=".8"><stop stop-color="#fff6de"/><stop offset="1" stop-color="#e0c590"/></radialGradient>
+        </defs>
+        <path fill="url(#night)" d="M0 0H400V460H0z"/>
+        <g fill="#fff4d7"><circle cx="89" cy="157" r="2"/><circle cx="318" cy="87" r="1.8"/><circle cx="310" cy="281" r="2"/><circle cx="246" cy="103" r="1"/><circle cx="42" cy="268" r="1"/><circle cx="135" cy="310" r="1.5"/><circle cx="106" cy="241" r="1.3"/></g>
+        <g transform="translate(200 215)">
+          <circle r="81" fill="none" stroke="#ffffff30"/><circle r="93" fill="none" stroke="#ffffff40" stroke-dasharray="1 5"/>
+          <circle r="68" fill="url(#glaze)"/>
+          <path d="M0 -68A68 68 0 0 0 0 68Q-62 5 0-68" fill="#30316a"/>
+          <g fill="#ad956f" opacity=".36"><circle cx="8" cy="-29" r="16"/><circle cx="40" cy="11" r="12"/><circle cx="-10" cy="36" r="7"/><circle cx="31" cy="-17" r="6"/></g>
+        </g>
+        <path fill="#151639" d="M0 394h24v19h14v-51h20v24h20v32h14v-16h31v28h44v-12h25v10h54v-18h29v15h33v-34h16v-15h8v-14h4v14h8v31h22v-14h19v19h15v48H0z"/>
+      </svg>
       <canvas id="sky" aria-hidden="true"></canvas>
-      <h2 id="label" aria-live="polite"></h2>
-      <div class="sides">
+      <h2 id="label" aria-live="polite">SameMoon</h2>
+      <noscript>Turn on JavaScript to choose cities and compare the skies.</noscript>
+      <div class="sides" hidden>
         <article id="first"></article>
         <figure id="lunar">
           <canvas id="moon" width="440" height="440" aria-hidden="true"></canvas>
@@ -52,8 +68,8 @@
   </main>
   <footer>
     <span><span data-text="credit"></span> <a href="https://www.geonames.org/" data-text="geo"></a> · <a href="https://creativecommons.org/licenses/by/4.0/" data-text="license"></a></span>
-    <a href="https://github.com/Deadlymind/samemoon" data-text="repo"></a>
-    <a href="https://deadlymind.com/en/loadout" data-text="loadout"></a>
+    <a href="https://github.com/Deadlymind/samemoon" data-text="repo">GitHub</a>
+    <a href="https://deadlymind.com/en/loadout" data-text="loadout">More free apps</a>
   </footer>
   <dialog id="picker" aria-labelledby="choose">
     <div class="head"><h2 id="choose" data-text="find"></h2><button data-dismiss data-icon="close" data-label="close"></button></div>

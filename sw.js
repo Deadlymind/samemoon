@@ -1,4 +1,4 @@
-const name = 'samemoon-v1';
+const name = 'samemoon-v2';
 const files = ['./','./index.html','./404.html','./icon.svg','./style.css','./cities.tsv',
   ...['app','astro','calendar','cities','drawing','en','icons','planner','time','weather','worker'].map(file=>'./src/'+file+'.mjs')
 ];

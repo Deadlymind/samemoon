@@ -26,6 +26,7 @@ const phaseName = ({lit,waxing}) => w.phases[
 
 let all, cities, plan, choice, changing, weather, controller, worker, copyTimer;
 let invalidLink = false, shared = false;
+let loadingCities = true;
 const selected = () => plan.choices[choice];
 
 translate();
@@ -45,6 +46,7 @@ for (const [i, side] of sides.entries()) {
 }
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
 $('#help').onclick = () => $('#about').showModal();
+$('#help').hidden = false;
 for (const b of document.querySelectorAll('[data-dismiss]')) b.onclick = () => b.closest('dialog').close();
 
 function matches() {
@@ -88,23 +90,25 @@ list.onclick = event => {
   if (cities[1-changing].id === city.id) cities.reverse();
   else cities[changing] = city;
   invalidLink = false;
-  start();
+  start(null, cached(cities), true);
 };
 
 function showCities() {
+  $('.sides').hidden = false;
+  $('.dawn').setAttribute('hidden','');
   for (const [i,side] of sides.entries()) {
     const button = side.querySelector('.place');
     const city = cities[i];
     text(button.querySelector('span'),city.name);
     button.setAttribute('aria-label',w.choose(city.name,country(city)));
     button.title = city.name + ', ' + country(city);
-    button.disabled = false;
+    button.disabled = loadingCities;
     side.querySelector('.details').hidden = true;
   }
   drawSky($('#sky'),cities);
 }
 
-function start(pin,forecast = cached(cities)) {
+function start(pin,forecast = cached(cities), remember = false) {
   controller?.abort();
   controller = null;
   worker?.terminate();
@@ -119,16 +123,17 @@ function start(pin,forecast = cached(cities)) {
   $('#absence').hidden = $('#message').hidden = $('#advice').hidden = true;
   $('#feedback').textContent = '';
   const hash = makeHash(cities,pin);
-  if (location.hash !== hash) history.replaceState(null,'',hash);
-  worker = new Worker(new URL('./worker.mjs', import.meta.url), {type:'module'});
-  worker.onmessage = ({data}) => {
-    worker.terminate();
+  if (location.hash !== hash) history[remember?'pushState':'replaceState'](null,'',hash);
+  const job = worker = new Worker(new URL('./worker.mjs', import.meta.url), {type:'module'});
+  job.onmessage = ({data}) => {
+    if(job!==worker) return;
+    job.terminate();
     plan = data;
     invalidLink ||= Boolean(plan.invalid);
     if (plan.invalid) shared = false;
     render();
   };
-  worker.onerror = failed;
+  job.onerror = () => { if(job===worker) failed(); };
   worker.postMessage({cities,now:Date.now(),pin,weather});
 }
 
@@ -173,6 +178,7 @@ function otherTimes() {
     button.insertAdjacentHTML('beforeend',icon('right'));
     button.onclick = () => {
       choice = i;
+      history.pushState(null,'',makeHash(cities,time.ms));
       invalidLink = false;
       resetCopy();
       render();
@@ -198,7 +204,7 @@ function notice(time) {
   if (time.ms < Date.now()) {
     const refresh = btn();
     text(refresh,w.again);
-    refresh.onclick = () => start();
+    refresh.onclick = () => start(null,cached(cities),true);
     $('#message').append(refresh);
   }
   show($('#advice'), time.lit < 0.025 ? w.dim : time.views.some(v=>v.sun >= 0) ? w.daylight : '');
@@ -225,7 +231,7 @@ function render() {
   const button = $('#weather');
   button.disabled = time.ms > Date.now()+7*86400000;
   text(button.querySelector('span'),weather ? w.old : w.forecast);
-  text($('#weatherNote'),button.disabled ? w.laterForecast : weather ? w.weatherActive : w.weatherNote);
+  text($('#weatherNote'),button.disabled ? w.laterForecast : time.views.every(v=>v.cloud!=null) ? w.weatherActive : w.weatherNote);
   $('.weather').classList.toggle('unavailable',button.disabled);
   otherTimes();
 }
@@ -239,7 +245,7 @@ $('#weather').onclick = async () => {
   const timer = setTimeout(()=>request.abort(),10000);
   try {
     const next = await getWeather(cities, request.signal);
-    if (controller === request) start(null,next);
+    if (controller === request) start(shared || choice!==0 ? selected().ms : null,next);
   } catch {
     if (controller !== request) return;
     button.disabled = false;
@@ -303,10 +309,20 @@ function failed() {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 text($('#label'),w.loading);
 try {
-  const data = await fetch('./cities.tsv');
+  // A first-time visit needs only two entries to compute a real result. Don't
+  // block the Moon on downloading and indexing the entire city directory.
+  const pending = fetch('./cities.tsv');
+  const initial = !location.hash;
+  if(initial) {
+    all = readCities('2988507\tParis\t\tFR\t\t48.86\t2.35\tEurope/Paris\n5128581\tNew York\tNew York City\tUS\tNY\t40.71\t-74.01\tAmerica/New_York');
+    openLink();
+  }
+  const data = await pending;
   if (!data.ok) throw Error('cities');
   all = readCities(await data.text());
-  openLink();
+  loadingCities = false;
+  if (!initial || fromHash(all,location.hash,Date.now())?.cities.some((c,i)=>c.id!==cities[i].id)) openLink();
+  else for(const side of sides) side.querySelector('.place').disabled=false;
   window.addEventListener('hashchange',openLink);
   new ResizeObserver(()=>drawSky($('#sky'),cities)).observe($('.sky'));
 } catch { failed(); }

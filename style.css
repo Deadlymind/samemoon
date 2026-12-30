@@ -41,6 +41,9 @@ header p { color:var(--muted); font-size:15px; padding-left:20px; border-left:1p
   color:white; background:#1c2052; text-align:center;
 }
 #sky { position:absolute; z-index:-1; inset:0; width:100%; height:100% }
+.dawn { position:absolute; z-index:-2; inset:0; width:100%; height:100%; background:#1c2052 }
+@media(min-width:761px) { .dawn { width:auto; left:50%; transform:translateX(-50%) } }
+.sky noscript { display:block; margin:1em auto; width:90% }
 #label {
   font:600 12px/1.25 "Segoe UI",system-ui,sans-serif;
   display:flex; align-items:center; justify-content:center; gap:7px;
@@ -122,7 +125,7 @@ header p { color:var(--muted); font-size:15px; padding-left:20px; border-left:1p
 #times svg { color:var(--accent) }
 footer { padding:30px 0 26px; font-size:13px; color:var(--muted) }
 footer span:first-child { margin-right:auto }
-footer a { display:inline-block; padding:7px 0 }
+footer a,.weather a,#about a,.missing a { display:inline-flex; min-height:44px; min-width:44px; align-items:center }
 footer a:not(span a) { font-weight:600 }
 
 dialog { color:var(--ink); width:min(92vw,470px); margin:auto; border:0; border-radius:20px; padding:0 24px 22px; max-height:84dvh }
@@ -216,3 +219,35 @@ body:has(dialog[open]) { overflow:hidden }
 @media(prefers-reduced-motion:reduce) {
   button:not(:disabled):active { transform:none }
 }
+/* Keep the familiar two columns until the actual type size needs a row per city. */
+main { container: planner / inline-size }
+header,footer,#actions,.weather,.share,.options-heading { flex-wrap:wrap }
+header h1 { max-width:100%; overflow-wrap:anywhere }
+#actions button { white-space:normal; overflow-wrap:break-word; max-width:100% }
+.head button { flex:none }
+.head,.field,#cities button { flex-wrap:wrap }
+.field input { flex:1 1 50% }
+.place span,#times span span { text-overflow:clip; white-space:normal; overflow-wrap:anywhere }
+.sky { padding-bottom:108px }
+.look { flex-wrap:wrap }
+.sides article { min-width:0 }
+@container planner (width < 30em) {
+  #actions { flex-direction:column-reverse; align-items:stretch }
+  .weather { justify-content:space-between }
+  .sides { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:16px }
+  #lunar { grid-area:1/1/2/3; --moon:94px; margin:0 }
+  #first { grid-area:2/1 }
+  #second { grid-area:2/2 }
+  #times { grid-template-columns:1fr }
+}
+@container planner (width < 18em) {
+  .sides,.share { display:flex; flex-direction:column; align-items:center }
+  .sides article,.share button { width:100% }
+  #lunar { order:-1 }
+  #phase { margin-inline:14px }
+  #times button { grid-template-columns:auto minmax(0,1fr); gap:14px; padding:18px 10px }
+  #times button>span { grid-column:2; align-items:start }
+  #times button>svg { grid-column:1; grid-row:2; justify-self:center }
+  .weather small { max-width:none }
+}
+main:has(.sides[hidden]) { min-height:100vh }

@@ -20,6 +20,14 @@ assert.equal(city('Sao Paulo').name,'São Paulo');
 assert.equal(city('Tromso').name,'Tromsø');
 assert.equal(city('zzzzzzzzzzz'),undefined);
 assert.equal(fromHash(all,'#1-3-'+'0'.repeat(100000),now),null);
+assert.equal(fromHash(all,'#2988507-5128581-00000000',now),null);
+assert.equal(findCities(all,'Redford').filter(city=>city.region==='MI').length,1);
+assert.equal(all.get('7259466').name,'Redford'); // Old links still resolve.
+const incomplete = cities.map(()=>({hourly:{time:[Math.round(now/3600000)*3600],cloud_cover:[9]}}));
+assert.throws(()=>parseForecast(incomplete,cities,now));
+const broken = JSON.parse(readFileSync(new URL('./fixtures/clouds.json',import.meta.url)));
+broken[0].hourly.cloud_cover[65]=null;
+assert.throws(()=>parseForecast(broken,cities,now));
 
 const plain = plan({cities,now});
 assert.equal(plain.choices.length,3);

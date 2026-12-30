@@ -5,7 +5,10 @@ export function readCities(tsv) {
   const cities = new Map();
   for (const line of tsv.trim().split(/\r?\n/)) {
     const [id,name,alias,country,region,lat,lon,zone] = line.split('\t');
-    cities.set(id,{id,name,country,region,lat:+lat,lon:+lon,zone,key:fold(name),alias:fold(alias)});
+    // Retain the old identifier for links, but don't offer the duplicate record.
+    const duplicate = id==='7259466';
+    const label = duplicate ? 'Redford' : name;
+    cities.set(id,{id,name:label,country,region,lat:+lat,lon:+lon,zone,key:fold(label),alias:fold(alias),duplicate});
   }
   return cities;
 }
@@ -15,6 +18,7 @@ export function findCities(cities, input) {
   if (!term) return popular.map(id=>cities.get(id)).filter(Boolean);
   const exact = [], starts = [], contains = [];
   for (const city of cities.values()) {
+    if (city.duplicate) continue;
     const {key,alias} = city;
     if (key === term || alias === term) exact.push(city);
     else if (key.startsWith(term) || alias.startsWith(term)) starts.push(city);
@@ -29,7 +33,7 @@ export function fromHash(cities, hash, now) {
   const pair = match.slice(1,3).map(id=>cities.get(id));
   if (!pair.every(Boolean)) return null;
   const pin = match[3] ? +match[3]*60000 : null;
-  if (pin && (pin < Date.UTC(2025,0,1) || pin > now+20*366*86400000)) return null;
+  if (pin !== null && (pin < Date.UTC(2025,0,1) || pin > now+20*366*86400000)) return null;
   return {cities:pair,pin};
 }
 

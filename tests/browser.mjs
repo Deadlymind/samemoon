@@ -58,6 +58,21 @@ try {
       };
       await ready();
       assert.equal(requests.length,0);
+      for(const width of [320,390,844]){
+        await page.setViewportSize({width,height:width===844?390:844});
+        const metrics=await page.evaluate(()=>{
+          const nodes=[...document.querySelectorAll('*')].map(n=>[n,parseFloat(getComputedStyle(n).fontSize),n.style.fontSize]);
+          nodes.forEach(([n,size])=>n.style.fontSize=size*2+'px');
+          const clocks=[...document.querySelectorAll('time')].map(el=>el.getBoundingClientRect());
+          const [a,b]=clocks;
+          const fits=document.documentElement.scrollWidth<=innerWidth && (a.right<=b.left || a.bottom<=b.top);
+          nodes.forEach(([n,,s])=>n.style.fontSize=s);
+          return fits;
+        });
+        assert.ok(metrics,'Double-size times fit at '+width);
+        assert.ok(await page.locator('footer a,.weather a').evaluateAll(links=>links.every(a=>a.offsetHeight>=44&&a.offsetWidth>=44)));
+      }
+      await page.setViewportSize({width:390,height:844});
       const initial = page.url();
       await page.locator('#weather').click();
       await page.waitForFunction(()=>document.querySelector('#weatherNote').textContent==='Cloud cover included');
@@ -72,6 +87,10 @@ try {
       await page.locator('#copy').click();
       const shared = await page.evaluate(()=>window.copied);
       assert.equal(shared,page.url());
+      await page.locator('#weather').click();
+      await page.waitForFunction(()=>document.querySelector('#weatherNote').textContent==='Cloud cover included' && !document.querySelector('#weather').disabled);
+      await ready();
+      assert.equal(page.url(),shared,'Checking clouds preserves a deliberate choice');
       const when = await page.locator('#first time').getAttribute('datetime');
       const saved=page.waitForEvent('download');
       await page.locator('#calendar').click();
@@ -79,7 +98,7 @@ try {
       await page.reload();
       await ready();
       assert.equal(await page.locator('#first time').getAttribute('datetime'),when);
-      assert.equal(requests.length,1);
+      assert.equal(requests.length,2);
       assert.equal(await page.locator('#first .condition').textContent().then(s=>s.includes('cloud')),true);
       await page.setViewportSize({width:360,height:800});
       const pick = async (side,name) => {
@@ -98,6 +117,8 @@ try {
       await pick('second','Auckland');
       await page.locator('#absence').waitFor();
       assert.match(await page.locator('#absence').innerText(),/too far apart/);
+      await page.goBack();
+      await page.waitForFunction(()=>document.querySelector('#second .place span').textContent==='Sydney');
       await page.goto(shared);
       await ready();
       await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
@@ -106,8 +127,13 @@ try {
       await page.reload();
       await ready();
       assert.equal(await page.locator('#first time').getAttribute('datetime'),when);
-      assert.equal(requests.length,1);
+      assert.equal(requests.length,2);
       assert.deepEqual(errors,[]);
+      const plain = await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
+      await plain.goto(home);
+      assert.ok(await plain.locator('.dawn').isVisible());
+      assert.match(await plain.locator('header').innerText(),/Moon together/);
+      await plain.close();
       console.log(engine.name(),'passed, including offline reload');
       await ctx.close();
     } finally { await browser.close(); }
