@@ -28,6 +28,7 @@ jobs:
             node --input-type=module --check < "$file" || exit 1
           done
           node --check sw.js
+          node tests/immediate.mjs
       - name: Compare with saved JPL Horizons data and check local clocks
         run: node tests/proof.mjs
       - name: Verify the planner, cloud ranking, links and calendars
