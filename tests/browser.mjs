@@ -129,6 +129,11 @@ try {
       assert.equal(await page.locator('#first time').getAttribute('datetime'),when);
       assert.equal(requests.length,2);
       assert.deepEqual(errors,[]);
+      await page.clock.setFixedTime(new Date('2027-01-10T11:41:14Z'));
+      await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+      assert.match(await page.locator('#message').textContent(),/has passed/);
+      await page.locator('#copy').click();
+      assert.equal(await page.evaluate(()=>window.copied),undefined);
       const plain = await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:568}});
       await plain.goto(home);
       assert.ok(await plain.locator('.dawn').isVisible());

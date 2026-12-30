@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import { readCities, findCities, makeHash, fromHash } from '../src/cities.mjs';
 import { plan, minute, moment } from '../src/planner.mjs';
-import { parseForecast } from '../src/weather.mjs';
+import { parseForecast, cached } from '../src/weather.mjs';
 import { calendar } from '../src/calendar.mjs';
 import { sites } from './sites.mjs';
 
@@ -28,6 +28,14 @@ assert.throws(()=>parseForecast(incomplete,cities,now));
 const broken = JSON.parse(readFileSync(new URL('./fixtures/clouds.json',import.meta.url)));
 broken[0].hourly.cloud_cover[65]=null;
 assert.throws(()=>parseForecast(broken,cities,now));
+const previousNow = Date.now;
+Date.now = ()=>now;
+const badCache = structuredClone(weather);
+badCache.values[cities[0].id][Math.round(now/3600000)*3600+36000]=-999;
+Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(badCache)}});
+assert.equal(cached(cities),null);
+delete globalThis.localStorage;
+Date.now = previousNow;
 
 const plain = plan({cities,now});
 assert.equal(plain.choices.length,3);

@@ -25,7 +25,7 @@ const phaseName = ({lit,waxing}) => w.phases[
 ];
 
 let all, cities, plan, choice, changing, weather, controller, worker, copyTimer;
-let invalidLink = false, shared = false;
+let invalidLink = false, shared = false, expiry;
 let loadingCities = true;
 const selected = () => plan.choices[choice];
 
@@ -109,6 +109,7 @@ function showCities() {
 }
 
 function start(pin,forecast = cached(cities), remember = false) {
+  clearTimeout(expiry);
   controller?.abort();
   controller = null;
   worker?.terminate();
@@ -192,7 +193,7 @@ function otherTimes() {
 function notice(time) {
   const notes = [];
   if (invalidLink) notes.push(w.invalid);
-  if (time.ms < Date.now()) notes.push(w.previous);
+  if (time.ms + 60000 <= Date.now()) notes.push(w.previous);
   if (plan.state === 'later') {
     const dates = cities.map(c => {
       const d = cityDate(plan.first,c);
@@ -201,7 +202,7 @@ function notice(time) {
     notes.push(w.later,w.first(...dates));
   }
   show($('#message'),notes.join(' '));
-  if (time.ms < Date.now()) {
+  if (time.ms + 60000 <= Date.now()) {
     const refresh = btn();
     text(refresh,w.again);
     refresh.onclick = () => start(null,cached(cities),true);
@@ -228,13 +229,33 @@ function render() {
   drawMoon($('#moon'),time);
   text($('#phase'),w.phase(phaseName(time),Math.round(time.lit*100)));
   notice(time);
+  checkExpiry();
   const button = $('#weather');
-  button.disabled = time.ms > Date.now()+7*86400000;
+  button.disabled = time.ms > Date.now()+7*86400000 || time.ms+60000 <= Date.now();
   text(button.querySelector('span'),weather ? w.old : w.forecast);
   text($('#weatherNote'),button.disabled ? w.laterForecast : time.views.every(v=>v.cloud!=null) ? w.weatherActive : w.weatherNote);
   $('.weather').classList.toggle('unavailable',button.disabled);
   otherTimes();
 }
+
+// A suspended tab can wake after the event. Keep its exact minute and label it.
+function checkExpiry() {
+  clearTimeout(expiry);
+  const time = plan && selected();
+  if(!time) return false;
+  const left = time.ms + 60000 - Date.now();
+  if(left > 0) {
+    expiry = setTimeout(checkExpiry, Math.min(left,2147480000));
+    return false;
+  }
+  text($('#label'),w.previous);
+  notice(time);
+  $('#weather').disabled=true;
+  text($('#weatherNote'),w.previous);
+  return true;
+}
+addEventListener('pageshow',checkExpiry);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkExpiry(); });
 
 $('#weather').onclick = async () => {
   const request = new AbortController();
@@ -262,6 +283,7 @@ function resetCopy() {
 }
 
 $('#copy').onclick = async () => {
+  if(checkExpiry()) { text($('#feedback'),w.previous); return; }
   resetCopy();
   const url = location.href;
   try {
@@ -278,6 +300,7 @@ $('#copy').onclick = async () => {
 };
 
 $('#calendar').onclick = () => {
+  if(checkExpiry()) { text($('#feedback'),w.previous); return; }
   const {ms,views} = selected();
   const summary = w.event(...cities.map(c=>c.name));
   const description = cities.map((c,i)=>{
