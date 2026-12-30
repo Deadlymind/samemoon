@@ -101,7 +101,16 @@ function matches() {
 }
 query.oninput = matches;
 picker.onkeydown = event => {
-  if (event.isComposing || !list.children.length) return;
+  if (event.isComposing) return;
+  if (event.key==='Escape') {
+    // Search inputs otherwise consume the first Escape to clear the query.
+    event.preventDefault();
+    const source=changing===cities.length?$('#addCity'):sides[changing].querySelector('.place');
+    picker.close();
+    source.focus({preventScroll:true});
+    return;
+  }
+  if (!list.children.length) return;
   const el = document.activeElement;
   if (el === query && event.key === 'Enter') {
     event.preventDefault();

@@ -58,6 +58,8 @@ try{
      await p.locator('#cities button').first().waitFor();
      await picture('cities',lang);
      await p.keyboard.press('Escape');
+     assert(await p.evaluate(()=>!document.querySelector('#picker').open &&
+       document.activeElement===document.querySelector('#first .place')));
      await p.locator('#help').click();
      await picture('help',lang);
      await p.keyboard.press('Escape');
