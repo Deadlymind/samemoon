@@ -216,7 +216,11 @@ export function drawSky(canvas,cities) {
   ctx.scale(ratio,ratio);
   const base=h-(w>=700?36:22);
   const scale = w>=880?1:w>=700?0.82:0.64;
-  ctx.fillStyle=gradient(ctx,base,[[0,'#0e1439'],[0.44,'#282c72'],[0.72,'#484696'],[w<760?0.845:0.795,'#6054a0'],[0.90,'#ce89b1'],[0.958,'#ffb491'],[1,'#ffcf9f']]);
+  // The last two city rows can make the sky much taller. Keep the
+  // bright horizon in the space below the readings at every height.
+  const dusk=Math.max(w<760?0.845:0.795,1-(w>=700?68:82)/base);
+  const sunset=fraction=>dusk+(1-dusk)*fraction;
+  ctx.fillStyle=gradient(ctx,base,[[0,'#0e1439'],[0.44,'#282c72'],[0.72,'#484696'],[dusk,'#6054a0'],[sunset(.49),'#ce89b1'],[sunset(.79),'#ffb491'],[1,'#ffcf9f']]);
   ctx.fillRect(0,0,w,h);
   stars(ctx,w,base);
   clouds(ctx,w,base);

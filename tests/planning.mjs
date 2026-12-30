@@ -58,6 +58,24 @@ const badCache = structuredClone(weather);
 badCache.values[cities[0].id][Math.round(now/3600000)*3600+36000]=-999;
 Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(badCache)}});
 assert.equal(cached(cities),null);
+const almostMidnight = Date.UTC(2026,11,29,23,29);
+const partialWeek = {...weather,at:almostMidnight};
+globalThis.localStorage.getItem=()=>JSON.stringify(partialWeek);
+Date.now=()=>almostMidnight;
+assert.ok(cached(cities));
+Date.now=()=>almostMidnight+5*3600000;
+assert.ok(cached(cities)===null,'cached forecast must cover the week from the current minute');
+// Day nine covers rounding at 23:30 UTC and the six-hour cache window.
+const extended = JSON.parse(readFileSync(new URL('./fixtures/clouds.json',import.meta.url)));
+for(const {hourly} of extended)for(let h=0;h<24;h++){
+  hourly.time.push(hourly.time.at(-1)+3600);
+  hourly.cloud_cover.push(100);
+}
+const fresh = parseForecast(extended,cities,almostMidnight+minute);
+globalThis.localStorage.getItem=()=>JSON.stringify(fresh);
+assert.ok(cached(cities));
+Date.now=()=>almostMidnight+minute+6*3600000;
+assert.equal(cached(cities),null);
 delete globalThis.localStorage;
 Date.now = previousNow;
 

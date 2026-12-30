@@ -10,8 +10,9 @@ export function cloudAt(weather, id, ms) {
 export function cached(cities) {
   try {
     const data = JSON.parse(localStorage.getItem(key));
-    if (!data || !(Date.now() >= data.at && Date.now() - data.at < ttl)) return null;
-    if (cities.every(city => complete(data,city.id,data.at))) return data;
+    const now=Date.now();
+    if (!data || !(now >= data.at && now - data.at < ttl)) return null;
+    if (cities.every(city => complete(data,city.id,now))) return data;
   } catch { /* Storage may be unavailable. */ }
   return null;
 }
@@ -46,7 +47,9 @@ export async function getWeather(cities, signal) {
   const url = new URL('https://api.open-meteo.com/v1/forecast');
   url.search = new URLSearchParams({
     latitude: cities.map(c=>c.lat).join(','), longitude: cities.map(c=>c.lon).join(','),
-    hourly:'cloud_cover', timeformat:'unixtime', forecast_days:8
+    // Forecast days start at midnight. Include the last rounded hour
+    // even for a late-evening request reused six hours later.
+    hourly:'cloud_cover', timeformat:'unixtime', forecast_days:9
   });
   const response = await fetch(url, {signal, credentials:'omit', referrerPolicy:'no-referrer'});
   if (!response.ok) throw Error('weather');

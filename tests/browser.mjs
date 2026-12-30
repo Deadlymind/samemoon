@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import {cityContrast} from './targets.mjs';
 
 const home = 'http://127.0.0.1:4404/';
 const clouds = readFileSync(new URL('./fixtures/clouds.json',import.meta.url),'utf8');
@@ -40,6 +41,14 @@ try {
       });
       await page.clock.setFixedTime(new Date('2026-12-29T22:12:14Z'));
       await page.addInitScript(()=>{
+        const watch=new MutationObserver(()=>{
+          const group=document.querySelector('.sides');
+          if(group && !group.hidden){
+            window.readyTogether=!!document.querySelector('#first time[datetime]') && !document.querySelector('#lunar').hidden;
+            watch.disconnect();
+          }
+        });
+        watch.observe(document,{attributes:true,attributeFilter:['hidden'],subtree:true});
         const fetchLocal=window.fetch.bind(window);
         window.fetch=async (resource, options)=>{
           const url=new URL(resource instanceof Request ? resource.url : resource, location.href);
@@ -57,6 +66,7 @@ try {
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       };
       await ready();
+      assert.equal(await page.evaluate(()=>window.readyTogether),true,'Initial rows and Moon appear in one paint');
       assert.equal(requests.length,0);
       for(const width of [320,390,844]){
         await page.setViewportSize({width,height:width===844?390:844});
@@ -73,13 +83,26 @@ try {
         assert.ok(await page.locator('footer a,.weather a').evaluateAll(links=>links.every(a=>a.offsetHeight>=44&&a.offsetWidth>=44)));
       }
       await page.setViewportSize({width:390,height:844});
+      // Returning to the first suggestion is a deliberate choice, too.
+      await page.locator('#times button').last().click();
+      await page.locator('#times button').first().click();
+      const returned=page.url();
+      await page.locator('#weather').click();
+      await page.waitForFunction(()=>document.querySelector('#weatherNote').textContent==='Cloud cover included');
+      assert.equal(page.url(),returned);
+      assert.equal(requests.length,1);
+      requests.length=0;
+      await page.evaluate(()=>localStorage.removeItem('samemoon-clouds-v1'));
+      await page.goto('about:blank');
+      await page.goto(home);
+      await ready();
       const initial = page.url();
       await page.locator('#weather').click();
       await page.waitForFunction(()=>document.querySelector('#weatherNote').textContent==='Cloud cover included');
       assert.equal(requests.length,1);
       assert.deepEqual(Object.fromEntries(new URL(requests[0]).searchParams),{
         latitude:'48.86,40.71', longitude:'2.35,-74.01',
-        hourly:'cloud_cover',timeformat:'unixtime',forecast_days:'8'
+        hourly:'cloud_cover',timeformat:'unixtime',forecast_days:'9'
       });
       const conditions=await page.locator('.condition:visible').allTextContents();
       assert.equal(conditions.length,2);
@@ -109,6 +132,12 @@ try {
         await ready();
       }
       const groupURL=page.url();
+      for (const width of [1440,320,390]){
+        await page.setViewportSize({width,height:844});
+        const ratios=await page.evaluate(cityContrast);
+        assert.equal(ratios.length,8);
+        assert.ok(ratios.every(r=>r>=4.5),width+' sky contrast '+ratios);
+      }
       assert.match(groupURL,/#2988507\.5128581\.2950159\.3117735-/);
       await page.reload();
       await ready();

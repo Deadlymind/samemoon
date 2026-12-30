@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {English,loadPack,languages} from '../tools/packs.mjs';
+import {shortTargets,enlargedArrows} from './targets.mjs';
 const host='https://samemoon.deadlymind.com/';
 const browser=await chromium.launch({args:['--host-resolver-rules=MAP *.deadlymind.com 127.0.0.1:443','--ignore-certificate-errors']});
 try{
@@ -28,6 +29,7 @@ try{
     assert(stats.overflow<=0,lang+' '+name+' page overflow '+stats.overflow);
     assert.equal(stats.dir,['ar','ur'].includes(lang)?'rtl':'ltr');
     assert.deepEqual(stats.cut,[],lang+' '+name+' clipped '+stats.cut);
+    assert.deepEqual(await p.evaluate(shortTargets),[],lang+' '+name+' small touch targets');
     await p.screenshot({path:'checks/'+(modern?'new':'classic')+'/'+lang+'-'+p.viewportSize().width+'-'+name+'.png'});
    };
    const change=async lang=>{
@@ -99,6 +101,23 @@ try{
       await change(lang);
       assert.equal(new URL(p.url()).hash,selected);
       await ctx.setOffline(false);
+    }
+    if (!modern && lang==='ur'){
+      await p.setViewportSize({width:320,height:568});
+      await p.goto(host+query+'#2759794-2950159');
+      await wait(lang);
+      assert.equal(await p.locator('#first .place span').evaluate(async el=>{
+        await document.fonts.ready;
+        const range=document.createRange();
+        range.selectNodeContents(el);
+        return el.textContent==='Amsterdam' && range.getClientRects().length===1;
+      }),true,'Amsterdam should fit without an orphaned letter');
+    }
+    if(modern && lang==='en'){
+      await p.setViewportSize({width:320,height:568});
+      const gaps=await p.evaluate(enlargedArrows);
+      assert.equal(gaps.length,2);
+      assert(gaps.every(gap=>gap>=0),'Alternative arrows should fit at 200% text');
     }
     const error=await p.goto(host+'missing'+query);
     assert.equal(error.status(),404);

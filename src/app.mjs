@@ -38,7 +38,7 @@ const phaseName = ({lit,waxing}) => w.phases[
 ];
 
 let all, cities, plan, choice, changing, weather, controller, worker, copyTimer;
-let invalidLink = false, shared = false, expiry;
+let invalidLink = false, shared = false, picked = false, expiry;
 let loadingCities = true;
 let removed;
 const selected = () => plan?.choices[choice];
@@ -173,10 +173,14 @@ function start(pin,forecast = cached(cities), remember = false) {
   worker?.terminate();
   weather = forecast;
   shared = Boolean(pin);
+  picked = false;
   choice = 0;
   plan = null;
   resetCopy();
-  showCities();
+  // On first load leave the static Moon in place until the clock rows
+  // and the real Moon can be painted together.
+  const firstPaint = $('.sides').hidden;
+  if (!firstPaint) showCities();
   text($('#label'),w.searching);
   $('#lunar').hidden = $('#actions').hidden = $('#other').hidden = true;
   $('#absence').hidden = $('#message').hidden = $('#advice').hidden = true;
@@ -190,6 +194,7 @@ function start(pin,forecast = cached(cities), remember = false) {
     plan = data;
     invalidLink ||= Boolean(plan.invalid);
     if (plan.invalid) shared = false;
+    if (firstPaint) showCities();
     render();
   };
   job.onerror = () => { if(job===worker) failed(); };
@@ -237,6 +242,7 @@ function otherTimes() {
     button.insertAdjacentHTML('beforeend',icon('right'));
     button.onclick = () => {
       choice = i;
+      picked = true;
       history.pushState(null,'',makeHash(cities,time.ms));
       invalidLink = false;
       resetCopy();
@@ -326,7 +332,7 @@ $('#weather').onclick = async () => {
   const timer = setTimeout(()=>request.abort(),10000);
   try {
     const next = await getWeather(cities, request.signal);
-    if (controller === request) start(shared || choice!==0 ? selected().ms : null,next);
+    if (controller === request) start(shared || picked ? selected().ms : null,next);
   } catch {
     if (controller !== request) return;
     button.disabled = false;

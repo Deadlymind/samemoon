@@ -1,4 +1,4 @@
-const prefix='samemoon-',cacheName=prefix+'v8';
+const prefix='samemoon-',cacheName=prefix+'v9';
 const files=["/style.css","/new.css","/fonts/geist.woff2","/icon.svg","/app.webmanifest","/icon-180.png","/icon-192.png","/icon-512.png","/cities.tsv","/src/app.mjs","/src/astro.mjs","/src/calendar.mjs","/src/cities.mjs","/src/drawing.mjs","/src/en.mjs","/src/frame.mjs","/src/horizon.mjs","/src/icons.mjs","/src/planner.mjs","/src/postcard.mjs","/src/time.mjs","/src/weather.mjs","/src/words.mjs","/src/worker.mjs","/src/new/dial.mjs","/language-start.js","/locale.css"];
 // 'cacheName', 'prefix' and 'files' are defined in sw.js. Cache one
 // complete shell before activation, never use cookies to populate it.
