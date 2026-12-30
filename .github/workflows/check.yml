@@ -46,5 +46,9 @@ jobs:
           echo "127.0.0.1 samemoon.deadlymind.com another-app.deadlymind.com" | sudo tee -a /etc/hosts
           docker run -d --name web -p 127.0.0.1:443:8443 -e HOST=samemoon.deadlymind.com -e OTHER=another-app.deadlymind.com \
             -v "$PWD/site:/srv/sites/app/current:ro" -v "$PWD/tests/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine
-          curl -ksSf --retry 10 --retry-connrefused --retry-delay 1 https://samemoon.deadlymind.com/ >/dev/null
+          for attempt in {1..30}; do
+            if curl --noproxy '*' -ksf --max-time 3 https://samemoon.deadlymind.com/ >/dev/null; then break; fi
+            if [ "$attempt" -eq 30 ]; then docker logs web; exit 1; fi
+            sleep 1
+          done
           node tests/design.mjs
