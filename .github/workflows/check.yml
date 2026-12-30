@@ -37,3 +37,14 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps chromium firefox webkit
           node tests/browser.mjs
+      - name: Prepare static files for both designs
+        run: |
+          mkdir site
+          cp -r index.html 404.html style.css new.css icon.svg cities.tsv src sw.js app.webmanifest icon-*.png share.jpg _new fonts site/
+      - name: Exercise both designs with Caddy
+        run: |
+          echo "127.0.0.1 samemoon.deadlymind.com another-app.deadlymind.com" | sudo tee -a /etc/hosts
+          docker run -d --name web -p 127.0.0.1:443:8443 -e HOST=samemoon.deadlymind.com -e OTHER=another-app.deadlymind.com \
+            -v "$PWD/site:/srv/sites/app/current:ro" -v "$PWD/tests/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine
+          curl -ksSf --retry 10 --retry-connrefused --retry-delay 1 https://samemoon.deadlymind.com/ >/dev/null
+          node tests/design.mjs

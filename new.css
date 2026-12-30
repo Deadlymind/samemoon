@@ -1,0 +1,139 @@
+@font-face { font-family:Geist; src:url('./fonts/geist.woff2') format('woff2'); font-weight:100 900; font-display:swap }
+:root {
+  --paper:#fff; --ink:#16171b; --line:#d9dadd; --muted:#555961; --accent:#bd2b12;
+  --serif:Geist,system-ui,sans-serif;
+  --wash:#f3f4f5; --hot:#de3519; --opposite:#fff;
+  font:16px/1.4 var(--serif);
+}
+:root[data-theme="dark"] {
+  color-scheme:dark; --paper:#141519; --ink:#f7f7f6; --muted:#bfc0ca; --line:#393c44;
+  --accent:#ff8c76; --wash:#23252b; --hot:#ff8067; --opposite:#141519;
+}
+html { background:var(--paper); color:var(--ink) }
+body { width:min(1296px,92%) }
+a,button { text-underline-offset:4px }
+button:hover,a:hover,#help:hover,#privacy { color:var(--accent) }
+:focus-visible,.language:focus-within { outline-color:var(--accent) }
+[data-theme=dark] [data-icon=night],:root:not([data-theme=dark]) [data-icon=sun] { display:none }
+header { min-height:80px; gap:12px; border-bottom:1px solid var(--line) }
+header h1 { font-size:24px; letter-spacing:-.055em; font-weight:760; gap:5px }
+header img { width:32px; height:32px; filter:grayscale(1) brightness(.34) }
+[data-theme=dark] header img { filter:grayscale(1) brightness(5) }
+header #help { margin-inline-start:24px; font-size:14px }
+header #help i { display:none }
+header .switch { margin-inline-start:auto; border:1px solid var(--line); padding-inline:12px; gap:7px; border-radius:6px; font-size:14px }
+header [data-theme-toggle] { width:44px }
+.sky {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:'intro dial' 'plan dial' 'manage dial';
+  grid-template-rows:auto 1fr auto; column-gap:5%;
+  overflow:visible; background:transparent; color:inherit; border-radius:0; text-align:start;
+  padding:38px 0 30px; min-height:0;
+}
+.introduction { grid-area:intro }
+.introduction h2 { font-size:clamp(62px,7.25vw,104px); font-weight:645; line-height:.99; letter-spacing:-.057em; max-width:9ch; text-wrap:balance }
+.introduction p { color:var(--muted); margin:19px 0 28px; font-size:clamp(16px,1.33vw,20px); letter-spacing:-.02em }
+.instrument { grid-area:dial; display:grid; align-items:center; justify-items:center; align-self:center; min-width:0; direction:ltr }
+.instrument .dawn { position:static; width:min(80%,390px); height:auto; transform:none; border-radius:50%; aspect-ratio:1; margin:auto }
+#lunar { grid-area:auto; align-self:center; justify-self:center; width:min(100%,580px); margin:0 }
+#lunar::before,#lunar::after { display:none }
+#moon { width:100%; height:auto; margin:0; box-shadow:none; border-radius:0 }
+#dialTurn { display:block; padding:0; width:100%; border-radius:50%; cursor:pointer }
+#lunar figcaption { display:flex; justify-content:center; align-items:baseline; flex-wrap:wrap; gap:6px 18px; font-size:16px; margin:8px 0; text-align:center }
+#viewCity { font-weight:610; letter-spacing:-.02em }
+#phase { color:var(--muted); margin:0; text-shadow:none; font-size:15px; font-weight:450 }
+.plan { grid-area:plan; align-self:center }
+#label { color:var(--accent); text-transform:none; letter-spacing:0; font:600 16px/1.4 var(--serif); justify-content:start; margin-bottom:9px }
+#absence { margin:24px 0; font:500 22px/1.35 var(--serif) }
+.sides { width:100%; margin:0; display:flex; flex-direction:column; align-items:stretch; gap:0 }
+.sides article,#third,#fourth { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:'title time' 'date offset' 'look sky' 'remove remove'; row-gap:3px; border-top:1px solid var(--line); padding:13px 0 16px; margin:0; align-items:baseline }
+.sides article h3 { grid-area:title; min-width:0 }
+.place { max-width:100%; color:var(--ink); letter-spacing:-.04em; font-size:clamp(25px,2.2vw,34px); line-height:1.18; background:none; border:0; padding:0; gap:10px; text-align:start; font-weight:620; border-radius:0 }
+.place i { color:var(--accent) }
+.place:hover,.place:focus-visible { background:transparent; color:var(--accent); outline-color:var(--accent) }
+.details { display:contents }
+.time { grid-area:time; justify-self:end; font:560 clamp(36px,3.55vw,53px)/1 var(--serif); font-variant-numeric:tabular-nums; letter-spacing:-.062em; direction:ltr; margin:0 }
+.offset,.date,.condition,.look { color:var(--muted); font-size:15px; font-weight:450; margin:0; text-shadow:none; line-height:1.55 }
+.offset { grid-area:offset; text-align:end }
+.date { grid-area:date }
+.condition { grid-area:sky; text-align:end }
+.look { grid-area:look; justify-content:flex-start; align-items:center; gap:7px }
+.height { padding:0; border:0; margin:0 }
+.bearing { align-items:center }
+.bearing i { color:var(--accent) }
+.bearing svg { width:16px; height:16px }
+.remove { grid-area:remove; justify-self:start; color:var(--accent) }
+#manage { grid-area:manage; justify-content:start; gap:0 20px; border-bottom:0; padding:6px 0 0; border-top:1px solid var(--line) }
+#manage button { color:var(--ink); font-size:14px; text-decoration:underline; font-weight:530 }
+#manage #addCity { margin:0; color:var(--accent); font-weight:630; text-decoration:none }
+#manage button:hover { color:var(--accent) }
+#message { background:var(--wash); margin:0 0 16px; border-radius:4px }
+#advice { margin:0 0 16px }
+#actions { border-block:1px solid var(--line); padding:20px 0; gap:16px; flex-wrap:wrap }
+#actions button,#actions #weather { background:var(--paper); border:1px solid var(--line); color:var(--ink); border-radius:6px; min-height:48px; padding:8px 16px; font-size:15px; font-weight:570 }
+#actions button:hover:enabled,#actions #weather:hover { background:var(--wash); border-color:var(--ink); color:var(--ink) }
+#actions #copy,#compass { background:var(--ink); color:var(--paper); border-color:var(--ink) }
+#actions #copy:hover { background:var(--accent); color:var(--paper); border-color:var(--accent) }
+.weather small { line-height:1.25 }
+.options-heading { margin:30px 0 16px }
+.options-heading h2,dialog h2 { font:590 27px/1.12 var(--serif); letter-spacing:-.04em }
+#times { gap:20px }
+#times button { background:var(--wash); border:1px solid transparent; border-radius:6px; padding:20px; gap:6%; min-width:0 }
+#times button:hover { border-color:var(--accent); color:var(--ink) }
+#times canvas { padding:0; background:var(--ink); width:50px; height:50px }
+#times strong { font:580 28px/1.22 var(--serif); letter-spacing:-.045em }
+footer { padding-top:34px }
+dialog,.head { background:var(--paper); color:var(--ink); border-radius:8px }
+dialog { border:1px solid var(--line) }
+.head button,#cities button[aria-current],#cities button:hover,.dates button:hover { background:var(--wash); color:var(--ink) }
+.field { border-color:var(--line) }
+input { background:var(--paper) }
+#observations:not(.dates) { background:#1a1b20; border-radius:6px }
+@media(max-width:1020px){
+  .sky { column-gap:3%; padding-block:28px }
+  #actions .share { flex:1; justify-content:end }
+  #manage { gap:0 14px }
+  #actions button { padding:8px 12px }
+}
+@media(max-width:850px){
+  header { gap:3px; padding:0; min-height:64px }
+  header #help { margin-inline-start:auto }
+  header #help i { display:inline-flex }
+  header .switch { border:0; padding:0; margin:0 }
+  header h1 { font-size:21px; gap:3px }
+  header img { width:25px; height:25px }
+}
+@container planner (width < 47em) {
+  .sky { grid-template-areas:'intro' 'dial' 'plan' 'manage'; grid-template-columns:minmax(0,1fr); gap:0; padding:22px 0 10px }
+  .introduction h2 { max-width:none; font-size:clamp(33px,10.2vw,65px); text-align:center; line-height:1.06; letter-spacing:-.053em }
+  .introduction p { margin:9px 0 16px; text-align:center; font-size:15px }
+  .instrument { width:100% }
+  #lunar { width:min(100%,410px,37svh); min-width:min(100%,238px) }
+  #lunar figcaption { width:100%; font-size:14px; gap:2px 10px; margin:6px 0 16px }
+  #phase { font-size:13px }
+  .place { font-size:24px; min-height:44px }
+  #label { font-size:14px; margin-bottom:7px }
+  .sides article,#third,#fourth { padding:8px 0 12px; row-gap:0 }
+  .time { font-size:35px }
+  .offset,.date,.condition,.look { font-size:14px }
+  #manage { justify-content:space-between; column-gap:12px }
+  #actions { align-items:stretch; flex-direction:column-reverse; gap:10px; padding:16px 0 }
+  #actions .share { gap:8px }
+  #actions button,#actions #weather { font-size:14px; padding:8px }
+  #times { grid-template-columns:1fr; gap:12px }
+  #times button { padding:15px 12px; gap:4% }
+  #times canvas { width:38px; height:38px }
+}
+@container planner (width < 18em) {
+  .sides article,#third,#fourth { grid-template-columns:minmax(0,1fr); grid-template-areas:'title' 'time' 'date' 'offset' 'look' 'sky' 'remove' }
+  .time,.offset,.condition { justify-self:start; text-align:start }
+  .introduction h2 { overflow-wrap:break-word }
+  #times button { grid-template-columns:minmax(0,1fr) }
+  #times button>span,#times button>svg { grid-column:auto; grid-row:auto }
+}
+@media(max-width:365px){
+  header { gap:0 }
+  header img { display:none }
+  header h1 { font-size:19px }
+  body { width:94% }
+}

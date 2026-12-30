@@ -8,6 +8,7 @@ import { drawMoon, drawSky } from './drawing.mjs';
 import { localDisc, eclipses, relativeBearing } from './horizon.mjs';
 import { moment } from './planner.mjs';
 import { postcard } from './postcard.mjs';
+import { modern, mountFrame, shareURL } from './frame.mjs';
 
 const $ = selector => document.querySelector(selector);
 const sides = [$('#first'), $('#second')];
@@ -43,6 +44,8 @@ let removed;
 const selected = () => plan?.choices[choice];
 
 translate();
+mountFrame(w);
+$('.skip').onclick=e=>{e.preventDefault();$('#planner').focus();};
 document.title = w.title;
 query.placeholder = w.search;
 for (const [i, side] of sides.entries()) {
@@ -150,7 +153,7 @@ function showCities() {
     button.disabled = loadingCities;
     side.querySelector('.details').hidden = true;
   }
-  drawSky($('#sky'),cities);
+  if(!modern) drawSky($('#sky'),cities);
 }
 
 function start(pin,forecast = cached(cities), remember = false) {
@@ -273,7 +276,8 @@ function render() {
   $('#lunar').hidden = $('#actions').hidden = false;
   $('#views').hidden=false;
   cities.forEach((_,i)=>details(sides[i],time,i));
-  drawMoon($('#moon'),time);
+  if(modern) showDial();
+  else drawMoon($('#moon'),time);
   text($('#phase'),w.phase(phaseName(time),Math.round(time.lit*100)));
   notice(time);
   checkExpiry();
@@ -332,7 +336,7 @@ function resetCopy() {
 $('#copy').onclick = async () => {
   if(checkExpiry()) { text($('#feedback'),w.previous); return; }
   resetCopy();
-  const url = location.href;
+  const url = shareURL();
   try {
     await navigator.clipboard.writeText(url);
     text($('#copy span'),w.copied);
@@ -354,7 +358,7 @@ $('#calendar').onclick = () => {
     const {date,clock,offset} = cityDate(ms,c);
     return t('cityLine',{name:c.name,view:w.look(date,t('localTime',{clock,offset}),direction(views[i]),altitude(views[i]))});
   }).join('\n');
-  const event = calendar({ms,cities,summary,description,url:location.href,now:Date.now()});
+  const event = calendar({ms,cities,summary,description,url:shareURL(),now:Date.now()});
   const blob = new Blob([event],{type:'text/calendar;charset=utf-8'});
   const download = document.createElement('a');
   download.href = URL.createObjectURL(blob);
@@ -520,7 +524,19 @@ function failed() {
   text($('#label'),w.name);
   show($('#absence'),w.failed);
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+let dialCity=0;
+async function showDial(){
+  const {dial}=await import('./new/dial.mjs');
+  if(!selected())return;
+  dialCity%=cities.length;
+  const city=cities[dialCity];
+  const button=$('#dialTurn');
+  text($('#viewCity'),t('localDial',{city:city.name}));
+  button.ariaLabel=t('changeView',{city:cities[(dialCity+1)%cities.length].name});
+  button.onclick=()=>{dialCity++;showDial();};
+  dial($('#moon'),selected(),cities,dialCity,localDisc(selected().ms,city));
+}
+addEventListener('loadout-theme',()=>{if(modern&&selected())showDial();});
 text($('#label'),w.loading);
 try {
   // A first-time visit needs only two entries to compute a real result. Don't
@@ -541,5 +557,5 @@ try {
     $('#addCity').disabled=false;
   }
   window.addEventListener('hashchange',openLink);
-  new ResizeObserver(()=>drawSky($('#sky'),cities)).observe($('.sky'));
+  if(!modern) new ResizeObserver(()=>drawSky($('#sky'),cities)).observe($('.sky'));
 } catch { failed(); }

@@ -10,7 +10,7 @@ import { english } from '../src/en.mjs';
 import { t } from '../src/words.mjs';
 
 const all = readCities(readFileSync(new URL('../cities.tsv',import.meta.url),'utf8'));
-for(const page of ['index.html','404.html']){
+for(const page of ['index.html','404.html','_new/index.html','_new/404.html']){
   const html=readFileSync(new URL('../'+page,import.meta.url),'utf8');
   for(const [,key,text] of html.matchAll(/data-text="(\w+)"[^>]*>([^<]*)</g)){
     assert(Object.hasOwn(english,key));

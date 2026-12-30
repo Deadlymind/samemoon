@@ -1,22 +1,85 @@
-const name = 'samemoon-v4';
-const files = ['./','./index.html','./404.html','./icon.svg','./style.css','./cities.tsv',
-  './app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png',
-  ...['app','astro','calendar','cities','drawing','en','horizon','icons','planner','postcard','time','weather','words','worker'].map(file=>'./src/'+file+'.mjs')
+const prefix='samemoon-';
+const cacheName=prefix+'v5';
+const files=[
+  "/style.css",
+  "/new.css",
+  "/fonts/geist.woff2",
+  "/icon.svg",
+  "/app.webmanifest",
+  "/icon-180.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/cities.tsv",
+  "/src/app.mjs",
+  "/src/astro.mjs",
+  "/src/calendar.mjs",
+  "/src/cities.mjs",
+  "/src/drawing.mjs",
+  "/src/en.mjs",
+  "/src/frame.mjs",
+  "/src/horizon.mjs",
+  "/src/icons.mjs",
+  "/src/planner.mjs",
+  "/src/postcard.mjs",
+  "/src/time.mjs",
+  "/src/weather.mjs",
+  "/src/words.mjs",
+  "/src/worker.mjs",
+  "/src/new/dial.mjs"
 ];
-self.addEventListener('install', event=>{
-  event.waitUntil(caches.open(name).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()));
+// 'cacheName', 'prefix' and 'files' are defined in sw.js. Cache one
+// complete shell before activation, never use cookies to populate it.
+const preference='/__last-view';
+const paths=['/','/?look=new','/404.html','/404.html?look=new'];
+const own=path=>new URL(path,self.location.origin).href;
+const plain=request=>new Request(own(request),{credentials:'omit',cache:'reload'});
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    await cache.addAll([...new Set([...paths,...files])].map(plain));
+    await self.skipWaiting();
+  })());
 });
-self.addEventListener('activate', event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('samemoon-') && key!==name)
-    .map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    const previous=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==cacheName);
+    for(const key of previous){
+      const last=await (await caches.open(key)).match(preference);
+      if(last&&!await cache.match(preference))await cache.put(preference,last);
+      await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
+self.addEventListener('message',event=>{
+  const data=event.data;
+  if(data?.type!=='page'||!['classic','new'].includes(data.look))return;
+  event.waitUntil(caches.open(cacheName).then(cache=>cache.put(preference,new Response(data.look))));
+});
+
+async function navigate(request,url,cache) {
+  try {
+    // The network applies the shared preference and any explicit choice.
+    return await fetch(request);
+  } catch {
+    const requested=url.searchParams.get('look');
+    const last=await cache.match(preference);
+    const modern=requested?requested.startsWith('new'):last&&await last.text()==='new';
+    const found=['/','/index.html'].includes(url.pathname);
+    const key=(found?'/':'/404.html')+(modern?'?look=new':'');
+    const response=await cache.match(key);
+    return found?response:new Response(response.body,{status:404,headers:response.headers});
+  }
+}
 self.addEventListener('fetch',event=>{
-  const url=new URL(event.request.url);
-  if(event.request.method!=='GET' || url.origin!==self.location.origin) return;
-  event.respondWith(caches.open(name).then(async cache=>{
-    const hit=await cache.match(event.request,{ignoreSearch:true});
-    if (hit) return hit;
-    try { return await fetch(event.request); }
-    catch { return await cache.match('./404.html'); }
-  }));
+  const request=event.request;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin || request.method!=='GET')return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(cacheName);
+    if(request.mode==='navigate')return navigate(request,url,cache);
+    const hit=await cache.match(url.pathname);
+    return hit||fetch(request);
+  })());
 });

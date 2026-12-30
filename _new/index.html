@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" data-look="new">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="referrer" content="no-referrer">
+  <title data-text="title">SameMoon · A time to look up together</title>
+  <meta name="description" data-content="tagline" content="Find a time to see the Moon together.">
+  <link rel="canonical" href="https://samemoon.deadlymind.com/">
+  <meta property="og:title" data-content="name" content="SameMoon">
+  <meta property="og:type" content="website">
+  <meta property="og:description" data-content="tagline" content="Find a time to see the Moon together.">
+  <meta property="og:url" content="https://samemoon.deadlymind.com/">
+  <meta property="og:image" content="https://samemoon.deadlymind.com/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" data-content="name" content="SameMoon">
+  <meta name="twitter:description" data-content="tagline" content="Find a time to see the Moon together.">
+  <meta name="twitter:image" content="https://samemoon.deadlymind.com/share.jpg">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./src/app.mjs"></script>
+  <link rel="stylesheet" href="/new.css">
+  <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("loadout.theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch{}</script>
+</head>
+<body>
+  <a class="skip" data-text="skip" href="#planner"></a>
+  <header>
+    <h1><img src="./icon.svg" alt="" width="38" height="38"><span data-text="name">SameMoon</span></h1>
+    <button id="help" data-label="help" hidden><i data-icon="help"></i><span data-text="help">How it works</span></button>
+    <a class="switch" data-switch href="?look=classic"><i data-icon="design"></i><span data-text="classicDesign">Classic design</span></a>
+    <label class="language"><i data-icon="globe"></i><select data-language></select></label>
+    <button data-theme-toggle><i data-icon="night"></i><i data-icon="sun"></i></button>
+  </header>
+  <main id="planner" tabindex="-1">
+    <section class="sky" aria-label="SameMoon" data-label="name">
+      <div class="introduction"><h2 data-text="headline">Look up together</h2><p data-text="instruction">Choose your cities. Tap the Moon to switch views.</p></div>
+      <div class="instrument">      <svg class="dawn" aria-hidden="true" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="night" x2="0" y2="1"><stop stop-color="#0e1439"/><stop offset=".72" stop-color="#484696"/><stop offset="1" stop-color="#ffbb9a"/></linearGradient>
+          <radialGradient id="glaze" cx=".3" cy=".3" r=".8"><stop stop-color="#fff6de"/><stop offset="1" stop-color="#e0c590"/></radialGradient>
+        </defs>
+        <path fill="url(#night)" d="M0 0H400V460H0z"/>
+        <g fill="#fff4d7"><circle cx="89" cy="157" r="2"/><circle cx="318" cy="87" r="1.8"/><circle cx="310" cy="281" r="2"/><circle cx="246" cy="103" r="1"/><circle cx="42" cy="268" r="1"/><circle cx="135" cy="310" r="1.5"/><circle cx="106" cy="241" r="1.3"/></g>
+        <g transform="translate(200 215)">
+          <circle r="81" fill="none" stroke="#ffffff30"/><circle r="93" fill="none" stroke="#ffffff40" stroke-dasharray="1 5"/>
+          <circle r="68" fill="url(#glaze)"/>
+          <path d="M0 -68A68 68 0 0 0 0 68Q-62 5 0-68" fill="#30316a"/>
+          <g fill="#ad956f" opacity=".36"><circle cx="8" cy="-29" r="16"/><circle cx="40" cy="11" r="12"/><circle cx="-10" cy="36" r="7"/><circle cx="31" cy="-17" r="6"/></g>
+        </g>
+        <path fill="#151639" d="M0 394h24v19h14v-51h20v24h20v32h14v-16h31v28h44v-12h25v10h54v-18h29v15h33v-34h16v-15h8v-14h4v14h8v31h22v-14h19v19h15v48H0z"/>
+      </svg>
+      <noscript data-text="noScript">Turn on JavaScript to choose cities and compare the skies.</noscript>
+      <figure id="lunar" hidden>
+        <button id="dialTurn"><canvas id="moon" width="940" height="940" aria-hidden="true"></canvas></button>
+        <figcaption><strong id="viewCity"></strong><span id="phase"></span></figcaption>
+      </figure></div>
+      <div class="plan"><h2 id="label" aria-live="polite">SameMoon</h2>
+      <div class="sides" hidden><article id="first"></article><article id="second"></article></div>
+      <div id="absence" role="status" hidden></div></div>
+    <div id="manage" hidden>
+      <button id="addCity" data-text="addCity" disabled></button>
+      <button id="undo" data-text="undo" hidden></button>
+      <button id="views" data-text="views" hidden></button>
+      <button id="now" data-text="now"></button>
+      <button id="eclipses" data-text="eclipses"></button>
+    </div>
+    </section>
+    <div id="message" role="status" hidden></div>
+    <div id="advice" hidden></div>
+    <div id="actions" hidden>
+      <div class="weather">
+        <button id="weather"><i data-icon="cloud"></i><span data-text="forecast"></span></button>
+        <small><span id="weatherNote" data-text="weatherNote"></span>
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener" data-text="forecastCredit"></a></small>
+      </div>
+      <div class="share">
+        <button id="picture"><i data-icon="save"></i><span data-text="picture"></span></button>
+        <button id="calendar"><i data-icon="calendar"></i><span data-text="add"></span></button>
+        <button id="copy"><i data-icon="link"></i><span data-text="copy"></span></button>
+      </div>
+    </div>
+    <label id="manual" hidden><span data-text="manual"></span><input id="copyField" readonly></label>
+    <p id="feedback" role="status"></p>
+    <section id="other" hidden>
+      <div class="options-heading"><h2 data-text="alternative"></h2><span data-text="zone"></span></div>
+      <div id="times"></div>
+    </section>
+  </main>
+  <footer>
+    <span><span data-text="credit"></span> <a href="https://www.geonames.org/" data-text="geo"></a> <a href="https://creativecommons.org/licenses/by/4.0/" data-text="license"></a></span>
+    <button id="privacy" data-text="privacy">Privacy</button>
+    <a href="https://github.com/Deadlymind/samemoon" data-text="repo">GitHub</a>
+    <a href="https://deadlymind.com/en/loadout" data-text="loadout">More free apps</a>
+  </footer>
+  <dialog id="picker" aria-labelledby="choose">
+    <div class="head"><h2 id="choose" data-text="find"></h2><button data-dismiss data-icon="close" data-label="close"></button></div>
+    <label class="field"><i data-icon="search"></i><input type="search" inputmode="search" maxlength="80" autocomplete="off" autofocus id="query" data-label="search"></label>
+    <p id="matches" role="status"></p>
+    <div id="cities"></div>
+  </dialog>
+  <dialog id="observe" aria-labelledby="observing">
+    <div class="head"><h2 id="observing"></h2><button data-dismiss data-icon="close" data-label="close" autofocus></button></div>
+    <p id="explanation"></p>
+    <div id="observations"></div>
+    <button id="compass" data-text="compass" hidden></button>
+    <p id="heading" role="status"></p>
+  </dialog>
+  <dialog id="about" aria-labelledby="how">
+    <div class="head"><h2 id="how" data-text="help"></h2><button data-dismiss data-icon="close" data-label="close" autofocus></button></div>
+    <p data-text="intro"></p><p data-text="ranking"></p><p data-text="guide"></p><p data-text="diagram"></p><p data-text="moonIntro"></p><p data-text="sharing"></p>
+    <h3 data-text="privacy"></h3><p data-text="privateText"></p><p data-text="weatherText"></p>
+    <p data-text="designCookie"></p>
+    <p><a href="https://open-meteo.com/" data-text="forecastCredit"></a> <a href="https://creativecommons.org/licenses/by/4.0/" data-text="license"></a></p>
+  </dialog>
+  <template id="city">
+    <h3><button class="place"><span></span><i data-icon="down"></i></button></h3>
+    <button class="remove" hidden></button>
+    <div class="details">
+      <div class="date"></div>
+      <time class="time"></time>
+      <div class="offset"></div>
+      <div class="look"><span class="bearing"><i data-icon="arrow"></i><span></span></span><span class="height"></span></div>
+      <div class="condition"></div>
+    </div>
+  </template>
+</body>
+</html>

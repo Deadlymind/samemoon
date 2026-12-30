@@ -1,5 +1,10 @@
 export const english = {
   name: 'SameMoon',
+  headline: 'Look up together',
+  instruction: 'Choose your cities. Tap the Moon to switch views.',
+  localDial: 'Moon over {city}',
+  changeView: 'Show the Moon over {city}',
+  diagram: 'The red marks show which way to look from each city.',
   title: 'SameMoon · A time to look up together',
   tagline: 'Find a time to see the Moon together.',
   help: 'How it works',
