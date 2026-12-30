@@ -1,32 +1,5 @@
-const prefix='samemoon-';
-const cacheName=prefix+'v5';
-const files=[
-  "/style.css",
-  "/new.css",
-  "/fonts/geist.woff2",
-  "/icon.svg",
-  "/app.webmanifest",
-  "/icon-180.png",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/cities.tsv",
-  "/src/app.mjs",
-  "/src/astro.mjs",
-  "/src/calendar.mjs",
-  "/src/cities.mjs",
-  "/src/drawing.mjs",
-  "/src/en.mjs",
-  "/src/frame.mjs",
-  "/src/horizon.mjs",
-  "/src/icons.mjs",
-  "/src/planner.mjs",
-  "/src/postcard.mjs",
-  "/src/time.mjs",
-  "/src/weather.mjs",
-  "/src/words.mjs",
-  "/src/worker.mjs",
-  "/src/new/dial.mjs"
-];
+const prefix='samemoon-',cacheName=prefix+'v6';
+const files=["/style.css","/new.css","/fonts/geist.woff2","/icon.svg","/app.webmanifest","/icon-180.png","/icon-192.png","/icon-512.png","/cities.tsv","/src/app.mjs","/src/astro.mjs","/src/calendar.mjs","/src/cities.mjs","/src/drawing.mjs","/src/en.mjs","/src/frame.mjs","/src/horizon.mjs","/src/icons.mjs","/src/planner.mjs","/src/postcard.mjs","/src/time.mjs","/src/weather.mjs","/src/words.mjs","/src/worker.mjs","/src/new/dial.mjs","/language-start.js","/locale.css"];
 // 'cacheName', 'prefix' and 'files' are defined in sw.js. Cache one
 // complete shell before activation, never use cookies to populate it.
 const preference='/__last-view';
@@ -72,6 +45,36 @@ async function navigate(request,url,cache) {
     return found?response:new Response(response.body,{status:404,headers:response.headers});
   }
 }
+// Merge this into the worker before handling requests. English is already in the app shell.
+const translated = /^\/locales\/(?:fr|ar|tr|es|de|it|pt|nl|pl|ru|uk|hi|bn|id|vi|ja|ko|zh|ur)\.json$/;
+const tables = new Map();
+async function loadTable(path, cache) {
+  const request = plain(path);
+  const hit = await cache.match(request, {ignoreVary:true});
+  if (hit) return hit;
+  if (!tables.has(path)) {
+    const task = (async () => {
+      const response = await fetch(request);
+      if (response.ok) {
+        const pack = await response.clone().json();
+        if (!pack.words || path !== '/locales/' + pack.lang + '.json') throw Error('Language mismatch');
+        await cache.put(request,response.clone());
+      }
+      return response;
+    })().finally(()=>tables.delete(path));
+    tables.set(path,task);
+  }
+  return (await tables.get(path)).clone();
+}
+self.addEventListener('message', event => {
+  const data=event.data;
+  if (data?.type !== 'page' || !['classic','new'].includes(data.look)) return;
+  const path='/locales/' + data.lang + '.json';
+  if (!translated.test(path)) return;
+  // On the first visit, the language may have arrived before the worker was installed.
+  event.waitUntil(caches.open(cacheName).then(cache=>loadTable(path,cache)).catch(()=>{}));
+});
+
 self.addEventListener('fetch',event=>{
   const request=event.request;
   const url=new URL(request.url);
@@ -79,6 +82,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
     if(request.mode==='navigate')return navigate(request,url,cache);
+    if(translated.test(url.pathname))return loadTable(url.pathname,cache);
     const hit=await cache.match(url.pathname,{ignoreVary:true});
     return hit||fetch(request);
   })());

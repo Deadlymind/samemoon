@@ -1,12 +1,13 @@
-import {english} from './en.mjs';
+const pack=await globalThis.loadoutWords;
+const table=pack?.words||(await import('./en.mjs')).english;
 
-export const locale='en';
+export const locale=pack?.lang||'en';
 const preview=typeof location!=='undefined' && new URL(location.href).searchParams.get('pseudo')==='1';
 const number = new Intl.NumberFormat(locale);
 const list = new Intl.ListFormat(locale);
 const pluralRules = new Intl.PluralRules(locale);
 const phrase = s => preview?'⟦'+s+'⟧':s;
-const marked=Object.fromEntries(Object.entries(english).map(([key,value])=>
+const marked=Object.fromEntries(Object.entries(table).map(([key,value])=>
   [key,Array.isArray(value)?value.map(phrase):phrase(value)]));
 export function t(key,slots={}) {
   const pattern=marked[key];
@@ -14,7 +15,8 @@ export function t(key,slots={}) {
   return pattern.replace(/\{(\w+)\}/gu,(_,slot)=>{
     if(!Object.hasOwn(slots,slot))throw Error('Missing '+slot+' in '+key);
     const v=slots[slot];
-    return typeof v==='number'?number.format(v):String(v);
+    const value=typeof v==='number'?number.format(v):String(v);
+    return /^(ar|ur)$/.test(locale) && (typeof v==='number'||['offset','clock','angle','pct'].includes(slot))?'\u2066'+value+'\u2069':value;
   });
 }
 export function plural(key,count,slots={}) {
@@ -39,4 +41,5 @@ export function translate() {
       else el.setAttribute(prop,value);
     });
   }
+  globalThis.loadoutShow?.();
 }

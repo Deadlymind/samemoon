@@ -8,6 +8,10 @@
 
 ## Start
 
+Use the globe to choose among 20 languages. An explicit choice in a link such as `?look=new&lang=ja` comes first, followed by the saved preference, the browser languages and English. A link copied from the tool leaves the language to the recipient. The browser stores the language on this device under `loadout.language`. Once the offline files have finished loading, you can return in the chosen language or English. City names come from the supplied geographical data.
+
+The two designs share the language files in `locales/`. The release workflow prepares localized search pages for each design and checks their metadata and share pictures. The interface also works directly from the local server without a packaging step.
+
 Run `node tools/serve.mjs` and open [SameMoon on this computer](http://127.0.0.1:4404/). No build, packages or accounts are needed. The server listens on loopback. A local link requires the app at that same address on the other device.
 
 The static site needs JavaScript modules and a current browser with time zone data. After the first visit the service worker caches the app and city list on localhost or HTTPS. Clearing site data removes that copy.
