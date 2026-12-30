@@ -8,6 +8,17 @@ import { sites } from './sites.mjs';
 import { projected, relativeBearing, eclipses, shadow } from '../src/horizon.mjs';
 import { english } from '../src/en.mjs';
 import { t } from '../src/words.mjs';
+import { loadPack } from '../tools/packs.mjs';
+
+// The compass indexes clockwise by 22.5 degrees from true north.
+const bearings = {
+  zh:'北 东北偏北 东北 东北偏东 东 东南偏东 东南 东南偏南 南 西南偏南 西南 西南偏西 西 西北偏西 西北 西北偏北',
+  pt:'N NNE NE LNE L LSE SE SSE S SSO SO OSO O ONO NO NNO'
+};
+for (const [code,labels] of Object.entries(bearings)) {
+  const {words} = await loadPack(code);
+  assert.deepEqual(words.directions,labels.split(' '),code+' compass directions in clockwise order');
+}
 
 const all = readCities(readFileSync(new URL('../cities.tsv',import.meta.url),'utf8'));
 for(const page of ['index.html','404.html','_new/index.html','_new/404.html']){
@@ -19,6 +30,7 @@ for(const page of ['index.html','404.html','_new/index.html','_new/404.html']){
 }
 assert.throws(()=>t('event',{}));
 assert.equal(t('high',{angle:24}),'24° high');
+assert.equal(t('datedCity',{name:'Paris',date:'30 Dec 2026'}),'30 Dec 2026 (Paris)');
 const city = name => findCities(all,name)[0];
 const now = Date.UTC(2026,11,29,22,12,14);
 const cities = [city('Paris'), city('New York')];

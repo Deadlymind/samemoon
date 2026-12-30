@@ -102,7 +102,7 @@ export const english = {
   event: 'Look at the Moon together · {cities}',
   look: '{date} at {time} · Look {dir}, {height}',
   cityLine: '{name} · {view}',
-  datedCity: '{name} ({date})',
+  datedCity: '{date} ({name})',
   placeRegion: '{name}, {region}',
   localTime: '{clock} {offset}',
   dateWithYear: '{date} {year}',
