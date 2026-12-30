@@ -218,12 +218,18 @@ export function drawSky(canvas,cities) {
   const scale = w>=880?1:w>=700?0.82:0.64;
   // The last two city rows can make the sky much taller. Keep the
   // bright horizon in the space below the readings at every height.
-  const dusk=Math.max(w<760?0.845:0.795,1-(w>=700?68:82)/base);
+  const dusk=Math.max(w<760?0.845:0.795,1-(w>=700?56:74)/base);
   const sunset=fraction=>dusk+(1-dusk)*fraction;
   ctx.fillStyle=gradient(ctx,base,[[0,'#0e1439'],[0.44,'#282c72'],[0.72,'#484696'],[dusk,'#6054a0'],[sunset(.49),'#ce89b1'],[sunset(.79),'#ffb491'],[1,'#ffcf9f']]);
   ctx.fillRect(0,0,w,h);
   stars(ctx,w,base);
   clouds(ctx,w,base);
+  // Dim the upper edge of the cloud bank behind the last two readings.
+  // Keep the glow at the horizon and the windows in the town untouched.
+  if(cities.length>2){
+    ctx.fillStyle=gradient(ctx,base,[[0.55,'#201e5e00'],[0.80,'#201e5e55'],[dusk,'#201e5e70'],[sunset(.55),'#201e5e00']]);
+    ctx.fillRect(0,0,w,base);
+  }
   town(ctx,w,base,scale,cities);
   riverside(ctx,w,base,scale,cities);
   water(ctx,w,h,base);
